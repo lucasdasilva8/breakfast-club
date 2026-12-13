@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "start:render": "prisma db push && next start",
+    "start:render": "prisma db push && npm run seed:bootstrap && next start",
     "lint": "eslint",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "seed:books": "tsx prisma/seed-books.ts",
+    "seed:notes": "tsx prisma/seed-notes.ts",
+    "seed:bootstrap": "tsx prisma/seed-bootstrap.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

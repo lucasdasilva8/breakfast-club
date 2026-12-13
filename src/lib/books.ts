@@ -384,6 +384,94 @@ export function takeDistinctBooks<T extends { openLibraryWorkId: string }>(
   return out;
 }
 
+/** Newest catalog additions — including titles just opened from search. */
+export async function getRecentlyAddedBooks(
+  limit = 8,
+  excludeWorkIds: string[] = []
+) {
+  try {
+    const excluded = new Set(excludeWorkIds);
+    const books = await prisma.book.findMany({
+      where: {
+        coverUrl: { not: null },
+        NOT: [{ title: "Untitled" }, { authors: "Unknown author" }],
+      },
+      orderBy: { createdAt: "desc" },
+      take: Math.max(limit * 3, 24),
+    });
+    return books
+      .filter((b) => !excluded.has(b.openLibraryWorkId))
+      .slice(0, limit)
+      .map((book) => ({
+        ...book,
+        reason: "New on the shelf",
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export type MarginPreview = {
+  bookTitle: string;
+  workId: string;
+  chapterTitle: string;
+  chapterId: string;
+  noteCount: number;
+  notes: {
+    id: string;
+    body: string;
+    author: string;
+    createdAt: Date;
+  }[];
+};
+
+/** A live chapter thread sample for the homepage. */
+export async function getMarginNotePreview(): Promise<MarginPreview | null> {
+  try {
+    const grouped = await prisma.comment.groupBy({
+      by: ["chapterId"],
+      _count: { _all: true },
+      orderBy: { _count: { chapterId: "desc" } },
+      take: 12,
+    });
+    if (!grouped.length) return null;
+
+    for (const g of grouped) {
+      if (g._count._all < 1) continue;
+      const chapter = await prisma.chapter.findUnique({
+        where: { id: g.chapterId },
+        include: {
+          book: true,
+          comments: {
+            where: { parentId: null },
+            orderBy: { createdAt: "asc" },
+            take: 3,
+            include: { user: { select: { name: true, email: true } } },
+          },
+        },
+      });
+      if (!chapter?.comments.length) continue;
+
+      return {
+        bookTitle: chapter.book.title,
+        workId: chapter.book.openLibraryWorkId,
+        chapterTitle: chapter.title,
+        chapterId: chapter.id,
+        noteCount: g._count._all,
+        notes: chapter.comments.map((c) => ({
+          id: c.id,
+          body: c.body,
+          author: c.user.name || c.user.email || "Reader",
+          createdAt: c.createdAt,
+        })),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getSuggestedBooks(userId?: string | null, limit = 8) {
   try {
     if (userId) {

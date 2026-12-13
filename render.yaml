@@ -7,7 +7,7 @@ services:
     plan: free
     region: oregon
     buildCommand: npm install && npx prisma generate && npm run build
-    startCommand: npx prisma db push && npm start
+    startCommand: npx prisma db push && npm run seed:bootstrap && npm start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION

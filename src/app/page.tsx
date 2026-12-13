@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { BookCover } from "@/components/BookCover";
+import { MarginNotePreview } from "@/components/MarginNotePreview";
 import { Reveal } from "@/components/Reveal";
 import {
   getCatalogPicks,
   getClubSuggestedBooks,
+  getMarginNotePreview,
+  getRecentlyAddedBooks,
   getSuggestedBooks,
   getTopCommentedBooks,
   getTopRatedBooks,
@@ -54,14 +57,21 @@ export default async function HomePage() {
   const session = await getSessionSafe();
   const signedIn = Boolean(session?.user);
 
-  const [topRaw, suggestionsRaw, spotlight, clubSuggestedRaw, topRatedRaw] =
-    await Promise.all([
-      getTopCommentedBooks(7, 16),
-      getSuggestedBooks(session?.user?.id, 16),
-      searchBooks("classic novels", 8).catch(() => []),
-      getClubSuggestedBooks(12),
-      getTopRatedBooks(12),
-    ]);
+  const [
+    topRaw,
+    suggestionsRaw,
+    spotlight,
+    clubSuggestedRaw,
+    topRatedRaw,
+    marginPreview,
+  ] = await Promise.all([
+    getTopCommentedBooks(7, 16),
+    getSuggestedBooks(session?.user?.id, 16),
+    searchBooks("classic novels", 8).catch(() => []),
+    getClubSuggestedBooks(12),
+    getTopRatedBooks(12),
+    getMarginNotePreview(),
+  ]);
 
   const used = new Set<string>();
 
@@ -84,8 +94,11 @@ export default async function HomePage() {
   ];
   const heroCovers = takeDistinctBooks(heroPool, used, 4);
 
-  // Fetch curated fills after we know what's already spoken for.
-  const starterPool = await getCatalogPicks(24, [...used]);
+  // Fetch curated fills + newest titles after we know what's already spoken for.
+  const [starterPool, recentRaw] = await Promise.all([
+    getCatalogPicks(24, [...used]),
+    getRecentlyAddedBooks(16, [...used]),
+  ]);
 
   const topBooks = takeDistinctBooks(
     topRaw.map((b) => ({
@@ -150,6 +163,12 @@ export default async function HomePage() {
         8
       )
     : [];
+
+  const newOnShelf = takeDistinctBooks(
+    recentRaw.map((b) => ({ ...b, meta: "New on the shelf" })),
+    used,
+    8
+  );
 
   return (
     <>
@@ -252,6 +271,9 @@ export default async function HomePage() {
                 </p>
               </article>
             </div>
+            {marginPreview ? (
+              <MarginNotePreview preview={marginPreview} />
+            ) : null}
           </section>
         </Reveal>
 
@@ -348,6 +370,26 @@ export default async function HomePage() {
                 </Link>
               </div>
               <Shelf books={guestShelf} />
+            </section>
+          </Reveal>
+        ) : null}
+
+        {newOnShelf.length ? (
+          <Reveal>
+            <section className="section" id="new-on-shelf">
+              <div className="section-head">
+                <div>
+                  <h2>New on the shelf</h2>
+                  <p className="section-intro">
+                    Freshly added titles — including books someone just opened
+                    from search. They show up here for the whole club.
+                  </p>
+                </div>
+                <Link href="/search?sort=newest" className="btn-secondary">
+                  Newest first →
+                </Link>
+              </div>
+              <Shelf books={newOnShelf} />
             </section>
           </Reveal>
         ) : null}
