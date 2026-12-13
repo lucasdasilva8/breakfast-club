@@ -91,6 +91,109 @@ export async function getTopCommentedBooks(days = 7, limit = 12) {
   }
 }
 
+export async function getBookRatingSummary(bookId: string, userId?: string | null) {
+  try {
+    const [agg, mine] = await Promise.all([
+      prisma.bookRating.aggregate({
+        where: { bookId },
+        _avg: { stars: true },
+        _count: { _all: true },
+      }),
+      userId
+        ? prisma.bookRating.findUnique({
+            where: { userId_bookId: { userId, bookId } },
+          })
+        : Promise.resolve(null),
+    ]);
+    return {
+      average: agg._avg.stars || 0,
+      count: agg._count._all,
+      mine: mine?.stars ?? null,
+    };
+  } catch {
+    return { average: 0, count: 0, mine: null as number | null };
+  }
+}
+
+export async function getTopRatedBooks(limit = 8) {
+  try {
+    const grouped = await prisma.bookRating.groupBy({
+      by: ["bookId"],
+      _avg: { stars: true },
+      _count: { _all: true },
+      orderBy: [{ _avg: { stars: "desc" } }, { _count: { bookId: "desc" } }],
+      take: limit,
+    });
+    if (!grouped.length) return [];
+    const books = await prisma.book.findMany({
+      where: { id: { in: grouped.map((g) => g.bookId) } },
+    });
+    return grouped
+      .map((g) => {
+        const book = books.find((b) => b.id === g.bookId);
+        if (!book) return null;
+        return {
+          ...book,
+          average: g._avg.stars || 0,
+          ratingCount: g._count._all,
+          reason: `${(g._avg.stars || 0).toFixed(1)}★ · ${g._count._all}`,
+        };
+      })
+      .filter(Boolean) as (Awaited<ReturnType<typeof prisma.book.findMany>>[number] & {
+      average: number;
+      ratingCount: number;
+      reason: string;
+    })[];
+  } catch {
+    return [];
+  }
+}
+
+export async function getClubSuggestedBooks(limit = 8) {
+  try {
+    const grouped = await prisma.bookSuggestion.groupBy({
+      by: ["bookId"],
+      _count: { _all: true },
+      orderBy: { _count: { bookId: "desc" } },
+      take: limit,
+    });
+    if (!grouped.length) return [];
+    const books = await prisma.book.findMany({
+      where: { id: { in: grouped.map((g) => g.bookId) } },
+    });
+    const notes = await prisma.bookSuggestion.findMany({
+      where: { bookId: { in: grouped.map((g) => g.bookId) } },
+      orderBy: { createdAt: "desc" },
+      include: { user: { select: { name: true } } },
+      take: limit * 3,
+    });
+    return grouped
+      .map((g) => {
+        const book = books.find((b) => b.id === g.bookId);
+        if (!book) return null;
+        const latest = notes.find((n) => n.bookId === g.bookId);
+        return {
+          ...book,
+          suggestCount: g._count._all,
+          reason:
+            g._count._all === 1
+              ? latest?.user.name
+                ? `Suggested by ${latest.user.name}`
+                : "Suggested by the club"
+              : `${g._count._all} club suggestions`,
+          latestNote: latest?.note || "",
+        };
+      })
+      .filter(Boolean) as (Awaited<ReturnType<typeof prisma.book.findMany>>[number] & {
+      suggestCount: number;
+      reason: string;
+      latestNote: string;
+    })[];
+  } catch {
+    return [];
+  }
+}
+
 export async function getCatalogPicks(limit = 12) {
   try {
     const books = await prisma.book.findMany({

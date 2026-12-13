@@ -199,6 +199,60 @@ export async function createForumPost(formData: FormData): Promise<void> {
   }
 }
 
+export async function rateBook(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bookId = formData.get("bookId")?.toString();
+  const workId = formData.get("workId")?.toString();
+  const stars = Number(formData.get("stars"));
+
+  if (!bookId || !Number.isInteger(stars) || stars < 1 || stars > 5) return;
+
+  await prisma.bookRating.upsert({
+    where: {
+      userId_bookId: { userId: session.user.id, bookId },
+    },
+    create: {
+      userId: session.user.id,
+      bookId,
+      stars,
+    },
+    update: { stars },
+  });
+
+  if (workId) revalidatePath(`/books/${workId}`);
+  revalidatePath("/");
+  revalidatePath("/suggest");
+}
+
+export async function suggestBook(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bookId = formData.get("bookId")?.toString();
+  const workId = formData.get("workId")?.toString();
+  const note = formData.get("note")?.toString().trim() || "";
+
+  if (!bookId || note.length > 280) return;
+
+  await prisma.bookSuggestion.upsert({
+    where: {
+      userId_bookId: { userId: session.user.id, bookId },
+    },
+    create: {
+      userId: session.user.id,
+      bookId,
+      note,
+    },
+    update: { note },
+  });
+
+  if (workId) revalidatePath(`/books/${workId}`);
+  revalidatePath("/");
+  revalidatePath("/suggest");
+}
+
 export async function createForumComment(formData: FormData): Promise<void> {
   const session = await auth();
   if (!session?.user?.id) return;

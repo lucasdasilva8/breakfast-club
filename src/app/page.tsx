@@ -4,8 +4,10 @@ import { BookCover } from "@/components/BookCover";
 import { Reveal } from "@/components/Reveal";
 import {
   getCatalogPicks,
+  getClubSuggestedBooks,
   getSuggestedBooks,
   getTopCommentedBooks,
+  getTopRatedBooks,
 } from "@/lib/books";
 import { coverUrlFromId, searchBooks, workIdFromKey } from "@/lib/openlibrary";
 import { getSessionSafe } from "@/lib/session";
@@ -14,12 +16,15 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await getSessionSafe();
-  const [topBooks, suggestions, spotlight, wantToRead] = await Promise.all([
-    getTopCommentedBooks(7, 8),
-    getSuggestedBooks(session?.user?.id, 8),
-    searchBooks("classic novels", 6).catch(() => []),
-    getCatalogPicks(8),
-  ]);
+  const [topBooks, suggestions, spotlight, wantToRead, clubSuggested, topRated] =
+    await Promise.all([
+      getTopCommentedBooks(7, 8),
+      getSuggestedBooks(session?.user?.id, 8),
+      searchBooks("classic novels", 6).catch(() => []),
+      getCatalogPicks(8),
+      getClubSuggestedBooks(8),
+      getTopRatedBooks(8),
+    ]);
 
   const fromSpotlight = spotlight.map((doc) => ({
     id: doc.key,
@@ -176,6 +181,44 @@ export default async function HomePage() {
                 </p>
               </article>
             </div>
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section className="section" id="club-suggests">
+            <div className="section-head">
+              <div>
+                <h2>Club suggests</h2>
+                <p className="section-intro">
+                  What members are tipping others to read — plus top-rated
+                  titles.
+                </p>
+              </div>
+              <Link href="/suggest" className="btn-secondary">
+                All suggestions →
+              </Link>
+            </div>
+            {clubSuggested.length || topRated.length ? (
+              <div className="cover-grid">
+                {(clubSuggested.length ? clubSuggested : topRated).map(
+                  (book) => (
+                    <BookCard
+                      key={book.id}
+                      workId={book.openLibraryWorkId}
+                      title={book.title}
+                      authors={book.authors}
+                      coverUrl={book.coverUrl}
+                      meta={book.reason}
+                    />
+                  )
+                )}
+              </div>
+            ) : (
+              <p className="empty-state">
+                Rate a book or hit <strong>Suggest to the club</strong> on a
+                title page to fill this shelf.
+              </p>
+            )}
           </section>
         </Reveal>
 

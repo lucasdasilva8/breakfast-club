@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
 import { LogBookButtons } from "@/components/LogBookButtons";
-import { auth } from "@/lib/auth";
-import { ensureBook } from "@/lib/books";
+import { RatingForm } from "@/components/RatingForm";
+import { SuggestBookForm } from "@/components/SuggestBookForm";
+import { ensureBook, getBookRatingSummary } from "@/lib/books";
 import { prisma } from "@/lib/prisma";
+import { getSessionSafe } from "@/lib/session";
 import type { BookLogStatus } from "@/lib/types";
 
 type Props = {
@@ -19,24 +21,34 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function BookPage({ params }: Props) {
   const { workId } = await params;
-  const session = await auth();
+  const session = await getSessionSafe();
   const book = await ensureBook(workId);
   if (!book) notFound();
 
-  const [commentCounts, log] = await Promise.all([
-    prisma.comment.groupBy({
-      by: ["chapterId"],
-      where: { chapterId: { in: book.chapters.map((c) => c.id) } },
-      _count: { _all: true },
-    }),
-    session?.user?.id
-      ? prisma.bookLog.findUnique({
-          where: {
-            userId_bookId: { userId: session.user.id, bookId: book.id },
-          },
-        })
-      : Promise.resolve(null),
-  ]);
+  const [commentCounts, log, rating, mySuggestion, suggestionCount] =
+    await Promise.all([
+      prisma.comment.groupBy({
+        by: ["chapterId"],
+        where: { chapterId: { in: book.chapters.map((c) => c.id) } },
+        _count: { _all: true },
+      }),
+      session?.user?.id
+        ? prisma.bookLog.findUnique({
+            where: {
+              userId_bookId: { userId: session.user.id, bookId: book.id },
+            },
+          })
+        : Promise.resolve(null),
+      getBookRatingSummary(book.id, session?.user?.id),
+      session?.user?.id
+        ? prisma.bookSuggestion.findUnique({
+            where: {
+              userId_bookId: { userId: session.user.id, bookId: book.id },
+            },
+          })
+        : Promise.resolve(null),
+      prisma.bookSuggestion.count({ where: { bookId: book.id } }),
+    ]);
 
   const countMap = new Map(
     commentCounts.map((c) => [c.chapterId, c._count._all])
@@ -56,6 +68,16 @@ export default async function BookPage({ params }: Props) {
             Discussion only — no book text. Chapters are numbered for shared
             reference; your edition may vary slightly.
           </p>
+
+          <RatingForm
+            bookId={book.id}
+            workId={workId}
+            average={rating.average}
+            count={rating.count}
+            mine={rating.mine}
+            signedIn={Boolean(session?.user)}
+          />
+
           <LogBookButtons
             bookId={book.id}
             workId={workId}
@@ -71,13 +93,23 @@ export default async function BookPage({ params }: Props) {
               </Link>
             </p>
           ) : null}
-          <h2
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "1.35rem",
-              marginTop: "1.75rem",
-            }}
-          >
+
+          <div className="suggest-panel">
+            <h2 className="panel-heading">Suggest this read</h2>
+            <p className="muted-note">
+              {suggestionCount
+                ? `${suggestionCount} club member${suggestionCount === 1 ? " has" : "s have"} recommended this.`
+                : "Be the first to tip the club toward this title."}
+            </p>
+            <SuggestBookForm
+              bookId={book.id}
+              workId={workId}
+              alreadySuggested={Boolean(mySuggestion)}
+              signedIn={Boolean(session?.user)}
+            />
+          </div>
+
+          <h2 className="panel-heading" style={{ marginTop: "1.75rem" }}>
             Chapters
           </h2>
           <ul className="chapter-list">
