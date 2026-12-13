@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Literata, Outfit } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { SideGarden } from "@/components/SideGarden";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -38,10 +39,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${instrumentSerif.variable} ${literata.variable} ${outfit.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col antialiased">
+      <body className="min-h-full flex flex-col antialiased game-body">
         <Providers>
-          <SiteHeader />
-          <main>{children}</main>
+          <div className="game-stage">
+            <SideGarden />
+            <div className="game-panel">
+              <SiteHeader />
+              <main>{children}</main>
+            </div>
+          </div>
         </Providers>
       </body>
     </html>
