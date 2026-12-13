@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BookRow } from "@/components/BookRow";
+import { Reveal } from "@/components/Reveal";
 import { auth } from "@/lib/auth";
 import { getSuggestedBooks, getTopCommentedBooks } from "@/lib/books";
 
@@ -43,64 +44,69 @@ export default async function HomePage() {
       </section>
 
       <div className="page-shell">
-        <section className="section" id="this-week">
-          <h2>Top commented this week</h2>
-          <p className="section-intro">
-            Books gathering the most margin notes in the last seven days.
-          </p>
-          {topBooks.length ? (
-            <div className="book-grid">
-              {topBooks.map((book) => (
-                <BookRow
-                  key={book.id}
-                  workId={book.openLibraryWorkId}
-                  title={book.title}
-                  authors={book.authors}
-                  coverUrl={book.coverUrl}
-                  meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"} this week`}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">
-              The shelves are quiet this week.{" "}
-              <Link href="/search">Open a book</Link> and leave the first note.
+        <Reveal>
+          <section className="section" id="this-week">
+            <h2>Top commented this week</h2>
+            <p className="section-intro">
+              Books gathering the most margin notes in the last seven days.
             </p>
-          )}
-          <p className="muted-note" style={{ marginTop: "1.25rem" }}>
-            Full weekly rankings by category are coming on the{" "}
-            <Link href="/top">Top</Link> tab.
-          </p>
-        </section>
+            {topBooks.length ? (
+              <div className="book-grid">
+                {topBooks.map((book) => (
+                  <BookRow
+                    key={book.id}
+                    workId={book.openLibraryWorkId}
+                    title={book.title}
+                    authors={book.authors}
+                    coverUrl={book.coverUrl}
+                    meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"} this week`}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="empty-state">
+                The shelves are quiet this week.{" "}
+                <Link href="/search">Open a book</Link> and leave the first
+                note.
+              </p>
+            )}
+            <p className="muted-note" style={{ marginTop: "1.25rem" }}>
+              Full weekly rankings by category are coming on the{" "}
+              <Link href="/top">Top</Link> tab.
+            </p>
+          </section>
+        </Reveal>
 
-        <section className="section" id="suggestions">
-          <h2>Suggestions</h2>
-          <p className="section-intro">
-            {session?.user
-              ? "Picks drawn from your library and recent discussion."
-              : "Recently discussed titles — sign in for picks from your shelves."}
-          </p>
-          {suggestions.length ? (
-            <div className="book-grid">
-              {suggestions.map((book) => (
-                <BookRow
-                  key={book.id}
-                  workId={book.openLibraryWorkId}
-                  title={book.title}
-                  authors={book.authors}
-                  coverUrl={book.coverUrl}
-                  meta={"reason" in book ? String(book.reason) : undefined}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="empty-state">
-              Suggestions will appear as readers start logging books and
-              commenting. <Link href="/search">Browse the catalog</Link> to
-              begin.
+        <Reveal>
+          <section className="section" id="suggestions">
+            <h2>Suggestions</h2>
+            <p className="section-intro">
+              {session?.user
+                ? "Picks drawn from your library and recent discussion."
+                : "Recently discussed titles — sign in for picks from your shelves."}
             </p>
-          )}
-        </section>
+            {suggestions.length ? (
+              <div className="book-grid">
+                {suggestions.map((book) => (
+                  <BookRow
+                    key={book.id}
+                    workId={book.openLibraryWorkId}
+                    title={book.title}
+                    authors={book.authors}
+                    coverUrl={book.coverUrl}
+                    meta={"reason" in book ? String(book.reason) : undefined}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="empty-state">
+                Suggestions will appear as readers start logging books and
+                commenting. <Link href="/search">Browse the catalog</Link> to
+                begin.
+              </p>
+            )}
+          </section>
+        </Reveal>
       </div>
     </>
   );

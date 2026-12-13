@@ -1,11 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { estimateChapterCount, fetchWork } from "@/lib/openlibrary";
 
-export async function ensureBook(workId: string, chapterHint?: number) {
-  const existing = await prisma.book.findUnique({
+async function findBook(workId: string) {
+  return prisma.book.findUnique({
     where: { openLibraryWorkId: workId },
     include: { chapters: { orderBy: { index: "asc" } } },
   });
+}
+
+export async function ensureBook(workId: string, chapterHint?: number) {
+  const existing = await findBook(workId);
   if (existing) return existing;
 
   const work = await fetchWork(workId);
@@ -13,25 +17,30 @@ export async function ensureBook(workId: string, chapterHint?: number) {
 
   const chapterCount = chapterHint || estimateChapterCount();
 
-  const book = await prisma.book.create({
-    data: {
-      openLibraryWorkId: work.openLibraryWorkId,
-      title: work.title,
-      authors: work.authors,
-      coverUrl: work.coverUrl,
-      subjects: JSON.stringify(work.subjects),
-      chapterCount,
-      chapters: {
-        create: Array.from({ length: chapterCount }, (_, i) => ({
-          index: i + 1,
-          title: `Chapter ${i + 1}`,
-        })),
+  try {
+    return await prisma.book.create({
+      data: {
+        openLibraryWorkId: work.openLibraryWorkId,
+        title: work.title,
+        authors: work.authors,
+        coverUrl: work.coverUrl,
+        subjects: JSON.stringify(work.subjects),
+        chapterCount,
+        chapters: {
+          create: Array.from({ length: chapterCount }, (_, i) => ({
+            index: i + 1,
+            title: `Chapter ${i + 1}`,
+          })),
+        },
       },
-    },
-    include: { chapters: { orderBy: { index: "asc" } } },
-  });
-
-  return book;
+      include: { chapters: { orderBy: { index: "asc" } } },
+    });
+  } catch (error) {
+    // Race with parallel ensureBook (e.g. generateMetadata + page)
+    const raced = await findBook(workId);
+    if (raced) return raced;
+    throw error;
+  }
 }
 
 export async function getTopCommentedBooks(days = 7, limit = 12) {

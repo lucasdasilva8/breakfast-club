@@ -17,16 +17,19 @@ export async function SiteHeader() {
             Top
           </Link>
           {session?.user ? (
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/" });
-              }}
-            >
-              <button type="submit" className="nav-button">
-                Sign out
-              </button>
-            </form>
+            <>
+              <Link href="/me">{session.user.name?.split(" ")[0] || "Profile"}</Link>
+              <form
+                action={async () => {
+                  "use server";
+                  await signOut({ redirectTo: "/" });
+                }}
+              >
+                <button type="submit" className="nav-button">
+                  Sign out
+                </button>
+              </form>
+            </>
           ) : (
             <Link href="/login" className="nav-cta">
               Sign in

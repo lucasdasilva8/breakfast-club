@@ -31,9 +31,11 @@ Open [http://localhost:3000](http://localhost:3000).
 | `AUTH_URL` | App URL (`http://localhost:3000`) |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional Google sign-in |
 
-## Deploy notes
+## Database
 
-SQLite is fine for local development. For Vercel (or similar), switch Prisma `provider` to `postgresql` and set `DATABASE_URL` to a hosted Postgres (Neon, Supabase, etc.), then run migrations against that database.
+- **Local (default):** SQLite via `DATABASE_URL="file:./dev.db"` — works with no Docker.
+- **Postgres locally:** `docker compose up -d`, set `DATABASE_URL` to `postgresql://leaf:leaf@localhost:5432/leaf_and_margin`, change `provider` in `prisma/schema.prisma` to `postgresql`, then `npx prisma migrate dev`.
+- **Production:** hosted Postgres (Neon, Supabase, Vercel Postgres). Same provider switch + migrate.
 
 ## Stack
 
