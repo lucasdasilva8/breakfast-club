@@ -174,10 +174,10 @@ main {
   padding-bottom: 2.5rem;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 760px) {
   .hero-split {
     grid-template-columns: 1.05fr 0.95fr;
-    gap: 2.5rem;
+    gap: 1.75rem;
     min-height: calc(100vh - 5.5rem);
     padding-top: 1.5rem;
     padding-bottom: 1.5rem;
@@ -280,7 +280,7 @@ main {
   width: 8.5rem;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 759px) {
   .hero-visual {
     min-height: 16rem;
   }
