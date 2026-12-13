@@ -23,8 +23,14 @@ function formatDate(d: Date) {
   return new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",
-    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   }).format(d);
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "?";
 }
 
 function CommentItem({
@@ -46,52 +52,57 @@ function CommentItem({
 
   return (
     <article className={`comment-item depth-${Math.min(depth, 3)}`}>
-      <header className="comment-meta">
-        <strong>{displayName}</strong>
-        <time dateTime={comment.createdAt.toISOString()}>
-          {formatDate(comment.createdAt)}
-        </time>
-      </header>
-      <p className="comment-body">{comment.body}</p>
-      <div className="comment-actions">
-        {signedIn ? (
-          <details className="reply-details">
-            <summary>Reply</summary>
-            <CommentForm
-              chapterId={chapterId}
-              workId={workId}
-              parentId={comment.id}
-              placeholder={`Reply to ${displayName}…`}
-              signedIn={signedIn}
-            />
-          </details>
-        ) : null}
-        {currentUserId === comment.userId ? (
-          <form action={deleteComment}>
-            <input type="hidden" name="commentId" value={comment.id} />
-            <input type="hidden" name="workId" value={workId} />
-            <input type="hidden" name="chapterId" value={chapterId} />
-            <button type="submit" className="text-button danger">
-              Delete
-            </button>
-          </form>
+      <div className="comment-avatar" aria-hidden>
+        {initials(displayName)}
+      </div>
+      <div className="comment-main">
+        <header className="comment-meta">
+          <strong>{displayName}</strong>
+          <time dateTime={comment.createdAt.toISOString()}>
+            {formatDate(comment.createdAt)}
+          </time>
+        </header>
+        <p className="comment-body">{comment.body}</p>
+        <div className="comment-actions">
+          {signedIn ? (
+            <details className="reply-details">
+              <summary>Reply</summary>
+              <CommentForm
+                chapterId={chapterId}
+                workId={workId}
+                parentId={comment.id}
+                placeholder={`Reply to ${displayName}…`}
+                signedIn={signedIn}
+              />
+            </details>
+          ) : null}
+          {currentUserId === comment.userId ? (
+            <form action={deleteComment}>
+              <input type="hidden" name="commentId" value={comment.id} />
+              <input type="hidden" name="workId" value={workId} />
+              <input type="hidden" name="chapterId" value={chapterId} />
+              <button type="submit" className="text-button danger">
+                Delete
+              </button>
+            </form>
+          ) : null}
+        </div>
+        {comment.replies?.length ? (
+          <div className="comment-replies">
+            {comment.replies.map((r) => (
+              <CommentItem
+                key={r.id}
+                comment={r}
+                chapterId={chapterId}
+                workId={workId}
+                currentUserId={currentUserId}
+                signedIn={signedIn}
+                depth={depth + 1}
+              />
+            ))}
+          </div>
         ) : null}
       </div>
-      {comment.replies?.length ? (
-        <div className="comment-replies">
-          {comment.replies.map((r) => (
-            <CommentItem
-              key={r.id}
-              comment={r}
-              chapterId={chapterId}
-              workId={workId}
-              currentUserId={currentUserId}
-              signedIn={signedIn}
-              depth={depth + 1}
-            />
-          ))}
-        </div>
-      ) : null}
     </article>
   );
 }
@@ -115,14 +126,22 @@ export function CommentThread(props: Props) {
 
   if (!tree.length) {
     return (
-      <p className="empty-thread">
-        No comments yet — be the first to leave a note in the margin.
-      </p>
+      <div className="empty-thread-card">
+        <p className="empty-thread-title">The margins are blank</p>
+        <p className="empty-thread">
+          Drop the first note — a favorite line, a question, or a spoiler-safe
+          take. Later readers will thank you.
+        </p>
+      </div>
     );
   }
 
   return (
     <div className="comment-thread">
+      <p className="comment-thread-count">
+        {props.comments.length} note{props.comments.length === 1 ? "" : "s"} in
+        this chapter
+      </p>
       {tree.map((c) => (
         <CommentItem key={c.id} comment={c} {...props} />
       ))}

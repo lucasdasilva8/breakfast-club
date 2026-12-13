@@ -121,6 +121,8 @@ export default async function HomePage() {
                     title={book.title}
                     authors={book.authors}
                     coverUrl={book.coverUrl}
+                    subjects={book.subjects}
+                    blurb={book.description}
                     meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"}`}
                   />
                 ))}
@@ -141,6 +143,7 @@ export default async function HomePage() {
                         title={doc.title}
                         authors={(doc.author_name || ["Unknown"]).join(", ")}
                         coverUrl={coverUrlFromId(doc.cover_i, "L")}
+                        subjects={doc.subject}
                         meta="Start a thread"
                       />
                     ))}
@@ -208,6 +211,8 @@ export default async function HomePage() {
                       title={book.title}
                       authors={book.authors}
                       coverUrl={book.coverUrl}
+                      subjects={book.subjects}
+                      blurb={book.description}
                       meta={book.reason}
                     />
                   )
@@ -245,6 +250,8 @@ export default async function HomePage() {
                     title={book.title}
                     authors={book.authors}
                     coverUrl={book.coverUrl}
+                    subjects={book.subjects}
+                    blurb={book.description}
                     meta="Want to read pick"
                   />
                 ))}
@@ -282,6 +289,8 @@ export default async function HomePage() {
                     title={book.title}
                     authors={book.authors}
                     coverUrl={book.coverUrl}
+                    subjects={book.subjects}
+                    blurb={book.description}
                     meta={"reason" in book ? String(book.reason) : undefined}
                   />
                 ))}
@@ -295,6 +304,7 @@ export default async function HomePage() {
                     title={doc.title}
                     authors={(doc.author_name || ["Unknown"]).join(", ")}
                     coverUrl={coverUrlFromId(doc.cover_i, "L")}
+                    subjects={doc.subject}
                     meta="From the catalog"
                   />
                 ))}

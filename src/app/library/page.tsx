@@ -51,6 +51,7 @@ export default async function LibraryPage() {
                     title={log.book.title}
                     authors={log.book.authors}
                     coverUrl={log.book.coverUrl}
+                    subjects={log.book.subjects}
                     meta={
                       log.currentChapter
                         ? `On ${log.currentChapter.title}`

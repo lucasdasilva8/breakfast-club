@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookRow } from "@/components/BookRow";
+import { BookCard } from "@/components/BookCard";
 import {
   coverUrlFromId,
   estimateChapterCount,
@@ -48,16 +48,17 @@ export default async function SearchPage({ searchParams }: Props) {
       ) : results.length === 0 ? (
         <p className="empty-state">No works found for “{query}”.</p>
       ) : (
-        <div className="book-grid">
+        <div className="cover-grid">
           {results.map((doc) => {
             const workId = workIdFromKey(doc.key);
             return (
-              <BookRow
+              <BookCard
                 key={doc.key}
                 workId={workId}
                 title={doc.title}
                 authors={(doc.author_name || ["Unknown author"]).join(", ")}
-                coverUrl={coverUrlFromId(doc.cover_i, "M")}
+                coverUrl={coverUrlFromId(doc.cover_i, "L")}
+                subjects={doc.subject}
                 meta={
                   doc.number_of_pages_median
                     ? `~${estimateChapterCount(doc.number_of_pages_median)} chapters est.`

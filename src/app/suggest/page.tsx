@@ -58,6 +58,8 @@ export default async function SuggestPage() {
                 title={book.title}
                 authors={book.authors}
                 coverUrl={book.coverUrl}
+                subjects={book.subjects}
+                blurb={book.description}
                 meta={book.reason}
               />
             ))}
@@ -82,6 +84,8 @@ export default async function SuggestPage() {
                 title={book.title}
                 authors={book.authors}
                 coverUrl={book.coverUrl}
+                subjects={book.subjects}
+                blurb={book.description}
                 meta={book.reason}
               />
             ))}

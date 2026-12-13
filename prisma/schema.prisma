@@ -66,6 +66,7 @@ model Book {
   title             String
   authors           String
   coverUrl          String?
+  description       String           @default("")
   subjects          String           @default("[]")
   chapterCount      Int              @default(20)
   chapters          Chapter[]

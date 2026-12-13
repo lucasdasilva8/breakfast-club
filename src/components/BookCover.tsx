@@ -1,16 +1,18 @@
 type Props = {
   title: string;
   coverUrl?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "hero";
 };
 
 export function BookCover({ title, coverUrl, size = "md" }: Props) {
-  const dims =
+  const sizeClass =
     size === "sm"
-      ? "h-28 w-20"
+      ? "cover-sm"
       : size === "lg"
-        ? "h-56 w-40"
-        : "h-40 w-28";
+        ? "cover-lg"
+        : size === "hero"
+          ? "cover-hero"
+          : "cover-md";
 
   if (coverUrl) {
     return (
@@ -18,13 +20,18 @@ export function BookCover({ title, coverUrl, size = "md" }: Props) {
       <img
         src={coverUrl}
         alt={`Cover of ${title}`}
-        className={`book-cover ${dims}`}
+        className={`book-cover ${sizeClass}`}
+        loading="lazy"
+        decoding="async"
       />
     );
   }
 
   return (
-    <div className={`book-cover book-cover-fallback ${dims}`} aria-hidden>
+    <div
+      className={`book-cover book-cover-fallback ${sizeClass}`}
+      aria-hidden
+    >
       <span>{title.slice(0, 1)}</span>
     </div>
   );

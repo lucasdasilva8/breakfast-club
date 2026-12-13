@@ -10,7 +10,32 @@ async function findBook(workId: string) {
 
 export async function ensureBook(workId: string, chapterHint?: number) {
   const existing = await findBook(workId);
-  if (existing) return existing;
+  if (existing) {
+    const needsMeta =
+      !existing.description?.trim() ||
+      !existing.subjects ||
+      existing.subjects === "[]" ||
+      !existing.coverUrl;
+    if (!needsMeta) return existing;
+
+    const work = await fetchWork(workId);
+    if (!work) return existing;
+
+    return prisma.book.update({
+      where: { id: existing.id },
+      data: {
+        description: existing.description?.trim()
+          ? existing.description
+          : work.description || "",
+        subjects:
+          existing.subjects && existing.subjects !== "[]"
+            ? existing.subjects
+            : JSON.stringify(work.subjects),
+        coverUrl: existing.coverUrl || work.coverUrl,
+      },
+      include: { chapters: { orderBy: { index: "asc" } } },
+    });
+  }
 
   const work = await fetchWork(workId);
   if (!work) return null;
@@ -24,6 +49,7 @@ export async function ensureBook(workId: string, chapterHint?: number) {
         title: work.title,
         authors: work.authors,
         coverUrl: work.coverUrl,
+        description: work.description || "",
         subjects: JSON.stringify(work.subjects),
         chapterCount,
         chapters: {

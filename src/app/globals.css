@@ -77,30 +77,18 @@ body::before {
 .game-stage {
   position: relative;
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
+  width: 100%;
 }
 
 .game-panel {
   position: relative;
   z-index: 2;
-  width: min(100%, 74rem);
+  width: 100%;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, white), var(--cream));
-  border-left: 3px solid color-mix(in srgb, var(--yellow) 55%, var(--game-frame));
-  border-right: 3px solid color-mix(in srgb, var(--yellow) 55%, var(--game-frame));
-  box-shadow:
-    0 0 0 1px var(--game-frame),
-    0 12px 40px rgba(28, 22, 15, 0.12);
-}
-
-@media (min-width: 900px) {
-  .game-panel {
-    border-radius: 0 0 18px 18px;
-  }
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 94%, white), var(--cream));
 }
 
 a {
@@ -124,9 +112,9 @@ a:hover {
 }
 
 .site-header-inner {
-  max-width: 72rem;
+  width: 100%;
   margin: 0 auto;
-  padding: 0.85rem 1.25rem;
+  padding: 0.85rem clamp(1rem, 3.5vw, 2.75rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -201,9 +189,9 @@ main {
 }
 
 .page-shell {
-  max-width: 72rem;
+  width: 100%;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  padding: 1.5rem clamp(1rem, 3.5vw, 2.75rem) 4rem;
 }
 
 .page-shell.tight {
@@ -211,10 +199,22 @@ main {
 }
 
 .hero {
-  padding: 2rem 1.25rem 2.5rem;
-  max-width: 72rem;
+  padding: 2rem clamp(1rem, 3.5vw, 2.75rem) 2.5rem;
+  width: 100%;
   margin: 0 auto;
   position: relative;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .hero-split {
@@ -333,8 +333,9 @@ main {
 .cover-stack-4 { transform: rotate(-2.5deg); }
 
 .cover-stack-item .book-cover {
-  height: 12.5rem;
   width: 8.5rem;
+  height: auto;
+  aspect-ratio: 2 / 3;
 }
 
 @media (max-width: 759px) {
@@ -343,7 +344,6 @@ main {
   }
 
   .cover-stack-item .book-cover {
-    height: 10rem;
     width: 7rem;
   }
 }
@@ -466,62 +466,89 @@ main {
 .cover-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.15rem;
 }
 
 @media (min-width: 720px) {
   .cover-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.35rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .cover-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.15rem;
   }
 }
 
 .book-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0;
   text-decoration: none;
   color: inherit;
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  background: var(--panel);
   border: 2px solid var(--game-frame);
-  padding: 0.75rem;
-  box-shadow: 3px 3px 0 color-mix(in srgb, var(--moss) 40%, var(--yellow));
+  overflow: hidden;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--moss) 35%, var(--yellow));
   transition: transform 0.18s ease, box-shadow 0.18s ease;
-  border-radius: 3px;
+  border-radius: 4px;
+  height: 100%;
 }
 
 .book-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 5px 5px 0 var(--yellow-deep);
+  transform: translateY(-5px);
+  box-shadow: 6px 6px 0 var(--yellow-deep);
 }
 
 .book-card-cover {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--yellow) 20%, var(--cream)), var(--paper-deep));
-  min-height: 12rem;
-  padding: 0.75rem;
+    linear-gradient(165deg, color-mix(in srgb, var(--yellow) 24%, var(--cream)), var(--paper-deep));
+  aspect-ratio: 3 / 4;
+  padding: 0.85rem 0.75rem;
+  overflow: hidden;
 }
 
 .book-card-cover .book-cover {
-  height: 11.5rem;
-  width: 8rem;
+  width: min(78%, 9.5rem);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  max-height: 100%;
+}
+
+.book-card-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 0.9rem 1rem;
+  flex: 1;
 }
 
 .book-card-body h3 {
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+  margin: 0;
   line-height: 1.2;
   font-weight: 600;
 }
 
-.book-card-body p {
+.book-card-body > p {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-family: var(--font-ui);
+}
+
+.book-card-blurb {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.82rem !important;
+  line-height: 1.45;
+  color: var(--ink-soft);
 }
 
 .values-section {
@@ -602,11 +629,34 @@ main {
 }
 
 .book-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 1px;
-  box-shadow: 3px 4px 0 var(--shadow);
+  object-position: center top;
+  border-radius: 2px;
+  box-shadow:
+    3px 4px 0 var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--game-frame) 35%, transparent);
   background: var(--paper-deep);
   flex-shrink: 0;
+}
+
+.book-cover.cover-sm {
+  width: 4.5rem;
+}
+
+.book-cover.cover-md {
+  width: 7rem;
+}
+
+.book-cover.cover-lg {
+  width: 8.5rem;
+}
+
+.book-cover.cover-hero {
+  width: min(100%, 16rem);
 }
 
 .book-cover-fallback {
@@ -618,51 +668,130 @@ main {
   border: 1px solid var(--rule);
 }
 
+.genre-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0 0 0.55rem;
+}
+
+.genre-tags li {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.5rem;
+  border: 1.5px solid var(--game-frame);
+  background: color-mix(in srgb, var(--yellow) 32%, var(--panel));
+  color: var(--ink);
+  border-radius: 2px;
+}
+
 .book-hub {
   display: grid;
-  gap: 2rem;
+  gap: 1.75rem;
+  align-items: start;
 }
 
 @media (min-width: 860px) {
   .book-hub {
-    grid-template-columns: 12rem 1fr;
-    align-items: start;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    gap: 2.5rem;
   }
+}
+
+.book-hub-cover {
+  display: grid;
+  place-items: center;
+  padding: 1.1rem;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--yellow) 28%, var(--cream)), var(--paper-deep));
+  border: 3px solid var(--game-frame);
+  box-shadow: 5px 5px 0 var(--moss-bright);
+  border-radius: 4px;
+}
+
+.book-hub-copy {
+  min-width: 0;
 }
 
 .book-hub h1 {
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-size: clamp(1.9rem, 4vw, 2.85rem);
   margin: 0 0 0.35rem;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .book-hub .authors {
   color: var(--ink-soft);
-  margin: 0 0 1rem;
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+}
+
+.book-summary {
+  margin: 0 0 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink);
+  max-width: 42rem;
+}
+
+.chapter-board {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid color-mix(in srgb, var(--rule) 80%, transparent);
 }
 
 .chapter-list {
   list-style: none;
   padding: 0;
-  margin: 1.5rem 0 0;
+  margin: 1rem 0 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.45rem;
 }
 
 .chapter-list a {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.65rem 0.4rem;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 0.85rem;
   text-decoration: none;
   color: var(--ink);
-  border-bottom: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
+  border: 2px solid color-mix(in srgb, var(--game-frame) 70%, var(--rule));
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
   font-family: var(--font-ui);
+  border-radius: 3px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .chapter-list a:hover {
-  background: color-mix(in srgb, var(--ochre) 12%, transparent);
+  background: color-mix(in srgb, var(--yellow) 18%, var(--panel));
+  box-shadow: 3px 3px 0 var(--moss-bright);
+  transform: translateY(-1px);
+}
+
+.chapter-index {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--moss-deep);
+}
+
+.chapter-title {
+  font-weight: 600;
+}
+
+.chapter-notes {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.chapter-notes.hot {
+  color: var(--earth);
+  font-weight: 700;
 }
 
 .log-buttons {
@@ -690,13 +819,52 @@ main {
   border-radius: 2px;
 }
 
-.comment-form {
+.comment-form,
+.comment-composer {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.7rem;
   margin: 1rem 0 1.5rem;
 }
 
+.comment-composer {
+  padding: 1rem;
+  border: 2px solid var(--game-frame);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--yellow) 14%, var(--panel)), var(--panel));
+  box-shadow: 3px 3px 0 var(--moss-bright);
+  border-radius: 4px;
+}
+
+.comment-composer.locked {
+  box-shadow: none;
+}
+
+.comment-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.prompt-chip {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1.5px solid var(--game-frame);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.prompt-chip:hover {
+  background: var(--yellow-soft);
+  transform: translateY(-1px);
+}
+
 .comment-form textarea,
+.comment-composer textarea,
 .auth-form input {
   font: inherit;
   padding: 0.75rem;
@@ -705,35 +873,104 @@ main {
   color: var(--ink);
   border-radius: 2px;
   width: 100%;
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.comment-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.comment-count {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.margin-board {
+  margin-top: 0.5rem;
+}
+
+.chapter-hero {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 2px solid var(--game-frame);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--yellow) 55%, var(--moss));
+  border-radius: 4px;
+}
+
+.chapter-kicker {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--moss);
 }
 
 .comment-thread {
   display: grid;
-  gap: 1.25rem;
+  gap: 0.85rem;
+}
+
+.comment-thread-count {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .comment-item {
-  padding: 0.85rem 0;
-  border-top: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  padding: 0.95rem;
+  border: 2px solid color-mix(in srgb, var(--game-frame) 65%, var(--rule));
+  background: var(--panel);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--yellow) 40%, transparent);
 }
 
-.comment-item.depth-1 {
-  margin-left: 1rem;
-  padding-left: 0.85rem;
-  border-left: 2px solid var(--rule);
-}
-
+.comment-item.depth-1,
 .comment-item.depth-2,
 .comment-item.depth-3 {
-  margin-left: 1.25rem;
-  padding-left: 0.85rem;
-  border-left: 2px solid color-mix(in srgb, var(--moss) 40%, var(--rule));
+  margin-left: 0.75rem;
+  border-left: 3px solid color-mix(in srgb, var(--moss) 55%, var(--rule));
+}
+
+.comment-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--yellow) 55%, var(--panel));
+  border: 2px solid var(--game-frame);
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.comment-main {
+  min-width: 0;
 }
 
 .comment-meta {
   display: flex;
   gap: 0.75rem;
   align-items: baseline;
+  flex-wrap: wrap;
   font-family: var(--font-ui);
   font-size: 0.85rem;
   color: var(--ink-soft);
@@ -750,7 +987,7 @@ main {
   display: flex;
   gap: 1rem;
   align-items: center;
-  margin-top: 0.5rem;
+  margin-top: 0.55rem;
   font-family: var(--font-ui);
 }
 
@@ -758,6 +995,20 @@ main {
   cursor: pointer;
   color: var(--earth);
   font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.empty-thread-card {
+  padding: 1.25rem;
+  border: 2px dashed color-mix(in srgb, var(--game-frame) 55%, var(--rule));
+  background: color-mix(in srgb, var(--yellow) 10%, var(--panel));
+  border-radius: 4px;
+}
+
+.empty-thread-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
 }
 
 .empty-thread,
@@ -1156,23 +1407,21 @@ main {
     font-size: 0.78rem;
   }
 
-  .game-panel {
-    border-left: none;
-    border-right: none;
-    box-shadow: none;
-  }
-
   .cover-grid {
-    gap: 0.75rem;
-  }
-
-  .book-card-cover {
-    min-height: 10rem;
+    gap: 0.85rem;
   }
 
   .book-card-cover .book-cover {
-    height: 9.5rem;
-    width: 6.5rem;
+    width: min(82%, 7.25rem);
+  }
+
+  .chapter-list a {
+    grid-template-columns: auto 1fr;
+    gap: 0.45rem 0.75rem;
+  }
+
+  .chapter-notes {
+    grid-column: 2;
   }
 }
 

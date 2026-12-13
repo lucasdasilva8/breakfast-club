@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
+import { GenreTags } from "@/components/GenreTags";
 import { LogBookButtons } from "@/components/LogBookButtons";
 import { RatingForm } from "@/components/RatingForm";
 import { SuggestBookForm } from "@/components/SuggestBookForm";
 import { ensureBook, getBookRatingSummary } from "@/lib/books";
+import { genresFromBook, shortSummary } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 import { getSessionSafe } from "@/lib/session";
 import type { BookLogStatus } from "@/lib/types";
@@ -53,6 +55,8 @@ export default async function BookPage({ params }: Props) {
   const countMap = new Map(
     commentCounts.map((c) => [c.chapterId, c._count._all])
   );
+  const genres = genresFromBook(book);
+  const summary = shortSummary(book.description, 360);
 
   return (
     <div className="page-shell">
@@ -60,14 +64,21 @@ export default async function BookPage({ params }: Props) {
         <Link href="/search">Search</Link> / {book.title}
       </p>
       <div className="book-hub">
-        <BookCover title={book.title} coverUrl={book.coverUrl} size="lg" />
-        <div>
+        <div className="book-hub-cover">
+          <BookCover title={book.title} coverUrl={book.coverUrl} size="hero" />
+        </div>
+        <div className="book-hub-copy">
+          <GenreTags genres={genres} />
           <h1>{book.title}</h1>
           <p className="authors">{book.authors}</p>
-          <p className="muted-note">
-            Discussion only — no book text. Chapters are numbered for shared
-            reference; your edition may vary slightly.
-          </p>
+          {summary ? (
+            <p className="book-summary">{summary}</p>
+          ) : (
+            <p className="muted-note">
+              Discussion only — no book text. Chapters are numbered for shared
+              reference; your edition may vary slightly.
+            </p>
+          )}
 
           <RatingForm
             bookId={book.id}
@@ -108,27 +119,37 @@ export default async function BookPage({ params }: Props) {
               signedIn={Boolean(session?.user)}
             />
           </div>
-
-          <h2 className="panel-heading" style={{ marginTop: "1.75rem" }}>
-            Chapters
-          </h2>
-          <ul className="chapter-list">
-            {book.chapters.map((chapter) => {
-              const n = countMap.get(chapter.id) || 0;
-              return (
-                <li key={chapter.id}>
-                  <Link href={`/books/${workId}/chapters/${chapter.id}`}>
-                    <span>{chapter.title}</span>
-                    <span className="muted-note">
-                      {n} note{n === 1 ? "" : "s"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </div>
+
+      <section className="chapter-board">
+        <div className="section-head">
+          <div>
+            <h2 className="panel-heading">Chapters</h2>
+            <p className="muted-note">
+              Pick the chapter you’re on — each one is its own margin thread.
+            </p>
+          </div>
+        </div>
+        <ul className="chapter-list">
+          {book.chapters.map((chapter) => {
+            const n = countMap.get(chapter.id) || 0;
+            return (
+              <li key={chapter.id}>
+                <Link href={`/books/${workId}/chapters/${chapter.id}`}>
+                  <span className="chapter-index">
+                    {String(chapter.index).padStart(2, "0")}
+                  </span>
+                  <span className="chapter-title">{chapter.title}</span>
+                  <span className={`chapter-notes${n ? " hot" : ""}`}>
+                    {n ? `${n} note${n === 1 ? "" : "s"}` : "Open"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }

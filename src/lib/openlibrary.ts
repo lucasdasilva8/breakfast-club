@@ -7,15 +7,32 @@ export function workIdFromKey(key: string) {
 }
 
 export function coverUrlFromId(coverId?: number, size: "S" | "M" | "L" = "M") {
-  if (!coverId) return null;
+  if (!coverId || coverId < 1) return null;
   return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
+}
+
+function extractDescription(raw: unknown): string {
+  if (!raw) return "";
+  if (typeof raw === "string") return raw.trim();
+  if (
+    typeof raw === "object" &&
+    raw !== null &&
+    "value" in raw &&
+    typeof (raw as { value: unknown }).value === "string"
+  ) {
+    return ((raw as { value: string }).value || "").trim();
+  }
+  return "";
 }
 
 export async function searchBooks(query: string, limit = 20) {
   const url = new URL(`${OL}/search.json`);
   url.searchParams.set("q", query);
   url.searchParams.set("limit", String(limit));
-  url.searchParams.set("fields", "key,title,author_name,cover_i,subject,number_of_pages_median");
+  url.searchParams.set(
+    "fields",
+    "key,title,author_name,cover_i,subject,number_of_pages_median,first_sentence"
+  );
 
   const res = await fetch(url.toString(), {
     next: { revalidate: 3600 },
@@ -37,7 +54,9 @@ export async function fetchWork(workId: string) {
       const authorKey = a?.author?.key;
       if (!authorKey) continue;
       try {
-        const ar = await fetch(`${OL}${authorKey}.json`, { next: { revalidate: 86400 } });
+        const ar = await fetch(`${OL}${authorKey}.json`, {
+          next: { revalidate: 86400 },
+        });
         if (ar.ok) {
           const ad = await ar.json();
           if (ad.name) authors.push(ad.name);
@@ -49,14 +68,16 @@ export async function fetchWork(workId: string) {
   }
 
   let coverUrl: string | null = null;
-  if (Array.isArray(data.covers) && data.covers[0]) {
+  if (Array.isArray(data.covers) && data.covers[0] > 0) {
     coverUrl = coverUrlFromId(data.covers[0], "L");
   }
 
   const subjects = Array.isArray(data.subjects)
-    ? data.subjects.slice(0, 12).map((s: string | { name?: string }) =>
-        typeof s === "string" ? s : s.name || ""
-      )
+    ? data.subjects
+        .slice(0, 24)
+        .map((s: string | { name?: string }) =>
+          typeof s === "string" ? s : s.name || ""
+        )
     : [];
 
   const title =
@@ -64,11 +85,14 @@ export async function fetchWork(workId: string) {
       ? data.title
       : data.title?.value || "Untitled";
 
+  const description = extractDescription(data.description).slice(0, 2000);
+
   return {
     openLibraryWorkId: workId,
     title,
     authors: authors.length ? authors.join(", ") : "Unknown author",
     coverUrl,
+    description,
     subjects: subjects.filter(Boolean),
   };
 }

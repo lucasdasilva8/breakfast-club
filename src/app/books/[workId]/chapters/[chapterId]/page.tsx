@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BookCover } from "@/components/BookCover";
 import { CommentForm } from "@/components/CommentForm";
 import { CommentThread } from "@/components/CommentThread";
+import { GenreTags } from "@/components/GenreTags";
 import { setCurrentChapter } from "@/lib/actions";
 import { auth } from "@/lib/auth";
 import { ensureBook } from "@/lib/books";
+import { genresFromBook } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 
 type Props = {
@@ -37,17 +40,26 @@ export default async function ChapterPage({ params }: Props) {
 
   const prev = book.chapters.find((c) => c.index === chapter.index - 1);
   const next = book.chapters.find((c) => c.index === chapter.index + 1);
+  const genres = genresFromBook(book);
 
   return (
-    <div className="page-shell">
+    <div className="page-shell chapter-page">
       <p className="breadcrumb">
         <Link href={`/books/${workId}`}>{book.title}</Link> / {chapter.title}
       </p>
-      <h1 className="page-title">{chapter.title}</h1>
-      <p className="section-intro">
-        Margin notes for this chapter of <em>{book.title}</em>. Spoilers for
-        later chapters are unkind — keep it here.
-      </p>
+
+      <div className="chapter-hero">
+        <BookCover title={book.title} coverUrl={book.coverUrl} size="sm" />
+        <div>
+          <GenreTags genres={genres.slice(0, 3)} />
+          <p className="chapter-kicker">Chapter {chapter.index}</p>
+          <h1 className="page-title">{chapter.title}</h1>
+          <p className="section-intro">
+            Margin notes for <em>{book.title}</em>. Stay spoiler-kind — keep it
+            to this chapter.
+          </p>
+        </div>
+      </div>
 
       <div className="cta-row" style={{ marginBottom: "1.25rem" }}>
         {prev ? (
@@ -78,18 +90,21 @@ export default async function ChapterPage({ params }: Props) {
         ) : null}
       </div>
 
-      <CommentForm
-        chapterId={chapter.id}
-        workId={workId}
-        signedIn={Boolean(session?.user)}
-      />
-      <CommentThread
-        comments={comments}
-        chapterId={chapter.id}
-        workId={workId}
-        currentUserId={session?.user?.id}
-        signedIn={Boolean(session?.user)}
-      />
+      <section className="margin-board">
+        <h2 className="panel-heading">Margin notes</h2>
+        <CommentForm
+          chapterId={chapter.id}
+          workId={workId}
+          signedIn={Boolean(session?.user)}
+        />
+        <CommentThread
+          comments={comments}
+          chapterId={chapter.id}
+          workId={workId}
+          currentUserId={session?.user?.id}
+          signedIn={Boolean(session?.user)}
+        />
+      </section>
     </div>
   );
 }
