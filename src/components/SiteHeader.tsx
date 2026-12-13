@@ -9,7 +9,7 @@ export async function SiteHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link href="/" className="brand-mark">
-          Breakfast Club
+          Breakfast <span className="brand-accent">Club</span>
         </Link>
         <nav className="site-nav" aria-label="Main">
           <Link href="/search">Search</Link>

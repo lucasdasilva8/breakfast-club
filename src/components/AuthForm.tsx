@@ -17,61 +17,111 @@ export function AuthForm() {
     setPending(true);
     setError(null);
     const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") || "").trim();
+    const password = String(fd.get("password") || "");
+    const name = String(fd.get("name") || "").trim();
+
+    if (password.length < 6) {
+      setPending(false);
+      setError("Password needs at least 6 characters.");
+      return;
+    }
+
     const res = await signIn("credentials", {
-      email: fd.get("email"),
-      password: fd.get("password"),
-      name: fd.get("name"),
+      email,
+      password,
+      name,
       mode,
       redirect: false,
     });
     setPending(false);
+
     if (res?.error) {
       setError(
         mode === "register"
-          ? "Could not register — email may already be in use, or password is too short."
-          : "Invalid email or password."
+          ? "Could not create that account — try another email, or sign in if you already joined."
+          : "That email and password didn’t match. Try again or create an account."
       );
       return;
     }
+
     router.push(callbackUrl);
     router.refresh();
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit}>
-      {mode === "register" ? (
+    <div className="auth-panel">
+      <div className="auth-tabs" role="tablist" aria-label="Account">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "login"}
+          className={mode === "login" ? "auth-tab active" : "auth-tab"}
+          onClick={() => {
+            setMode("login");
+            setError(null);
+          }}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "register"}
+          className={mode === "register" ? "auth-tab active" : "auth-tab"}
+          onClick={() => {
+            setMode("register");
+            setError(null);
+          }}
+        >
+          Join
+        </button>
+      </div>
+
+      <form className="auth-form" onSubmit={onSubmit}>
+        {mode === "register" ? (
+          <label>
+            Name
+            <input
+              name="name"
+              type="text"
+              autoComplete="name"
+              placeholder="What should we call you?"
+            />
+          </label>
+        ) : null}
         <label>
-          Name
-          <input name="name" type="text" autoComplete="name" />
+          Email
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@example.com"
+          />
         </label>
-      ) : null}
-      <label>
-        Email
-        <input name="email" type="email" required autoComplete="email" />
-      </label>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={6}
-          autoComplete={mode === "register" ? "new-password" : "current-password"}
-        />
-      </label>
-      {error ? <p className="muted-note">{error}</p> : null}
-      <button type="submit" className="btn-primary" disabled={pending}>
-        {pending ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
-      </button>
-      <button
-        type="button"
-        className="text-button"
-        onClick={() => setMode(mode === "login" ? "register" : "login")}
-      >
-        {mode === "login"
-          ? "Need an account? Register"
-          : "Already reading here? Sign in"}
-      </button>
-    </form>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={6}
+            autoComplete={
+              mode === "register" ? "new-password" : "current-password"
+            }
+            placeholder="At least 6 characters"
+          />
+        </label>
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
+        <button type="submit" className="btn-primary" disabled={pending}>
+          {pending
+            ? "One moment…"
+            : mode === "login"
+              ? "Sign in →"
+              : "Create account →"}
+        </button>
+      </form>
+    </div>
   );
 }

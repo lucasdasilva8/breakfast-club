@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fraunces, Source_Serif_4 } from "next/font/google";
+import { Instrument_Serif, Literata, Outfit } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument",
   subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
 });
 
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
+const literata = Literata({
+  variable: "--font-literata",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -34,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${sourceSerif.variable} ${dmSans.variable} h-full`}
+      className={`${instrumentSerif.variable} ${literata.variable} ${outfit.variable} h-full`}
     >
       <body className="min-h-full flex flex-col antialiased">
         <Providers>

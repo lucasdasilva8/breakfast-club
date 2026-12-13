@@ -39,7 +39,7 @@ export default async function HomePage() {
       <section className="hero hero-split">
         <div className="hero-copy">
           <p className="hero-eyebrow">A chapter-by-chapter reading circle</p>
-          <h1 className="hero-brand">Breakfast Club</h1>
+          <h1 className="hero-brand">Breakfast Club.</h1>
           <p className="hero-lede">
             Read on your own schedule. Meet in the margins — leave notes,
             reply chapter by chapter, and keep a quiet library of what you’re

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 
 const providers: Provider[] = [
   Credentials({
+    id: "credentials",
     name: "Email",
     credentials: {
       email: { label: "Email", type: "email" },
@@ -29,22 +30,20 @@ const providers: Provider[] = [
         const existing = await prisma.user.findUnique({ where: { email } });
         if (existing) return null;
 
-        const hash = await bcrypt.hash(password, 10);
+        const passwordHash = await bcrypt.hash(password, 10);
         const user = await prisma.user.create({
           data: {
             email,
             name: name || email.split("@")[0],
-            accounts: {
-              create: {
-                type: "credentials",
-                provider: "credentials",
-                providerAccountId: email,
-                access_token: hash,
-              },
-            },
+            passwordHash,
           },
         });
-        return { id: user.id, email: user.email, name: user.name, image: user.image };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+        };
       }
 
       const user = await prisma.user.findUnique({
@@ -53,12 +52,31 @@ const providers: Provider[] = [
           accounts: { where: { provider: "credentials" } },
         },
       });
-      if (!user?.accounts[0]?.access_token) return null;
+      if (!user) return null;
 
-      const valid = await bcrypt.compare(password, user.accounts[0].access_token);
+      let hash = user.passwordHash;
+      // Legacy accounts stored the hash on Account.access_token
+      if (!hash && user.accounts[0]?.access_token) {
+        hash = user.accounts[0].access_token;
+      }
+      if (!hash) return null;
+
+      const valid = await bcrypt.compare(password, hash);
       if (!valid) return null;
 
-      return { id: user.id, email: user.email, name: user.name, image: user.image };
+      if (!user.passwordHash && hash) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash: hash },
+        });
+      }
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        image: user.image,
+      };
     },
   }),
 ];
