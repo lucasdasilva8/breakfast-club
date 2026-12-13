@@ -13,4 +13,5 @@ export type OpenLibraryDoc = {
   cover_i?: number;
   subject?: string[];
   number_of_pages_median?: number;
+  first_publish_year?: number;
 };

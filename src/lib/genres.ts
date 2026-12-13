@@ -1,6 +1,23 @@
 /** Map Open Library subjects → friendly club categories. */
 
-const RULES: { label: string; match: RegExp }[] = [
+export const CLUB_CATEGORIES = [
+  "Romance",
+  "Slice of Life",
+  "Action",
+  "Fantasy",
+  "Sci-Fi",
+  "Mystery",
+  "Horror",
+  "Comedy",
+  "YA",
+  "Nonfiction",
+  "Literary",
+  "Historical",
+] as const;
+
+export type ClubCategory = (typeof CLUB_CATEGORIES)[number];
+
+const RULES: { label: ClubCategory; match: RegExp }[] = [
   { label: "Romance", match: /\bromance\b|love stor|erotic fiction|dating/i },
   {
     label: "Slice of Life",

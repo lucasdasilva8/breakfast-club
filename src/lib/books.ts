@@ -1,5 +1,17 @@
 import { prisma } from "@/lib/prisma";
+import {
+  CLUB_CATEGORIES,
+  genresFromBook,
+  type ClubCategory,
+} from "@/lib/genres";
 import { estimateChapterCount, fetchWork } from "@/lib/openlibrary";
+
+export type CatalogSort =
+  | "title"
+  | "rating"
+  | "popularity"
+  | "year"
+  | "newest";
 
 async function findBook(workId: string) {
   return prisma.book.findUnique({
@@ -15,11 +27,22 @@ export async function ensureBook(workId: string, chapterHint?: number) {
       !existing.description?.trim() ||
       !existing.subjects ||
       existing.subjects === "[]" ||
-      !existing.coverUrl;
+      !existing.coverUrl ||
+      existing.publishedYear == null;
     if (!needsMeta) return existing;
 
     const work = await fetchWork(workId);
-    if (!work) return existing;
+    if (!work) {
+      // Avoid refetch loops when Open Library has no year/description.
+      if (existing.publishedYear == null) {
+        return prisma.book.update({
+          where: { id: existing.id },
+          data: { publishedYear: existing.publishedYear ?? 0 },
+          include: { chapters: { orderBy: { index: "asc" } } },
+        });
+      }
+      return existing;
+    }
 
     return prisma.book.update({
       where: { id: existing.id },
@@ -32,6 +55,7 @@ export async function ensureBook(workId: string, chapterHint?: number) {
             ? existing.subjects
             : JSON.stringify(work.subjects),
         coverUrl: existing.coverUrl || work.coverUrl,
+        publishedYear: existing.publishedYear ?? work.publishedYear ?? 0,
       },
       include: { chapters: { orderBy: { index: "asc" } } },
     });
@@ -51,6 +75,7 @@ export async function ensureBook(workId: string, chapterHint?: number) {
         coverUrl: work.coverUrl,
         description: work.description || "",
         subjects: JSON.stringify(work.subjects),
+        publishedYear: work.publishedYear,
         chapterCount,
         chapters: {
           create: Array.from({ length: chapterCount }, (_, i) => ({
@@ -67,6 +92,96 @@ export async function ensureBook(workId: string, chapterHint?: number) {
     if (raced) return raced;
     throw error;
   }
+}
+
+export async function browseCatalog(options: {
+  query?: string;
+  category?: string;
+  sort?: CatalogSort;
+  limit?: number;
+}) {
+  const query = options.query?.trim().toLowerCase() || "";
+  const sort = options.sort || "title";
+  const category = options.category?.trim() || "";
+  const limit = options.limit ?? 120;
+
+  const books = await prisma.book.findMany({
+    take: 400,
+    orderBy: { title: "asc" },
+  });
+
+  const ids = books.map((b) => b.id);
+  const [ratings, commentGroups, chapters] = await Promise.all([
+    prisma.bookRating.groupBy({
+      by: ["bookId"],
+      where: { bookId: { in: ids } },
+      _avg: { stars: true },
+      _count: { _all: true },
+    }),
+    prisma.comment.groupBy({
+      by: ["chapterId"],
+      _count: { _all: true },
+    }),
+    prisma.chapter.findMany({
+      where: { bookId: { in: ids } },
+      select: { id: true, bookId: true },
+    }),
+  ]);
+
+  const ratingMap = new Map(
+    ratings.map((r) => [
+      r.bookId,
+      { average: r._avg.stars || 0, count: r._count._all },
+    ])
+  );
+  const chapterToBook = new Map(chapters.map((c) => [c.id, c.bookId]));
+  const popularity = new Map<string, number>();
+  for (const g of commentGroups) {
+    const bookId = chapterToBook.get(g.chapterId);
+    if (!bookId) continue;
+    popularity.set(bookId, (popularity.get(bookId) || 0) + g._count._all);
+  }
+
+  const validCategory = CLUB_CATEGORIES.includes(category as ClubCategory)
+    ? category
+    : "";
+
+  let rows = books
+    .map((book) => {
+      const genres = genresFromBook(book);
+      const rating = ratingMap.get(book.id) || { average: 0, count: 0 };
+      return {
+        ...book,
+        genres,
+        average: rating.average,
+        ratingCount: rating.count,
+        commentCount: popularity.get(book.id) || 0,
+      };
+    })
+    .filter((book) => {
+      if (validCategory && !book.genres.includes(validCategory)) return false;
+      if (!query) return true;
+      const hay = `${book.title} ${book.authors} ${book.genres.join(" ")}`.toLowerCase();
+      return hay.includes(query);
+    });
+
+  rows.sort((a, b) => {
+    switch (sort) {
+      case "rating":
+        return b.average - a.average || b.ratingCount - a.ratingCount;
+      case "popularity":
+        return b.commentCount - a.commentCount || a.title.localeCompare(b.title);
+      case "year":
+        return (b.publishedYear || 0) - (a.publishedYear || 0);
+      case "newest":
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      case "title":
+      default:
+        return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+    }
+  });
+
+  return rows.slice(0, limit);
 }
 
 export async function getTopCommentedBooks(days = 7, limit = 12) {

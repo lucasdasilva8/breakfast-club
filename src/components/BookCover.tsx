@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { proxiedCoverUrl } from "@/lib/covers";
+
 type Props = {
   title: string;
   coverUrl?: string | null;
@@ -5,6 +10,8 @@ type Props = {
 };
 
 export function BookCover({ title, coverUrl, size = "md" }: Props) {
+  const [failed, setFailed] = useState(false);
+  const src = proxiedCoverUrl(coverUrl);
   const sizeClass =
     size === "sm"
       ? "cover-sm"
@@ -14,15 +21,16 @@ export function BookCover({ title, coverUrl, size = "md" }: Props) {
           ? "cover-hero"
           : "cover-md";
 
-  if (coverUrl) {
+  if (src && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={coverUrl}
+        src={src}
         alt={`Cover of ${title}`}
         className={`book-cover ${sizeClass}`}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
       />
     );
   }

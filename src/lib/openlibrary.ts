@@ -25,13 +25,22 @@ function extractDescription(raw: unknown): string {
   return "";
 }
 
+function extractYear(raw: unknown): number | null {
+  if (typeof raw === "number" && raw > 1000 && raw < 2100) return raw;
+  if (typeof raw === "string") {
+    const m = raw.match(/\b(1[5-9]\d{2}|20\d{2})\b/);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
 export async function searchBooks(query: string, limit = 20) {
   const url = new URL(`${OL}/search.json`);
   url.searchParams.set("q", query);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set(
     "fields",
-    "key,title,author_name,cover_i,subject,number_of_pages_median,first_sentence"
+    "key,title,author_name,cover_i,subject,number_of_pages_median,first_publish_year"
   );
 
   const res = await fetch(url.toString(), {
@@ -86,6 +95,10 @@ export async function fetchWork(workId: string) {
       : data.title?.value || "Untitled";
 
   const description = extractDescription(data.description).slice(0, 2000);
+  const publishedYear =
+    extractYear(data.first_publish_date) ||
+    extractYear(data.created?.value) ||
+    null;
 
   return {
     openLibraryWorkId: workId,
@@ -94,6 +107,7 @@ export async function fetchWork(workId: string) {
     coverUrl,
     description,
     subjects: subjects.filter(Boolean),
+    publishedYear,
   };
 }
 
