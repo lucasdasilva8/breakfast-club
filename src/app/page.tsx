@@ -16,17 +16,23 @@ export default async function HomePage() {
     searchBooks("classic novels", 6).catch(() => []),
   ]);
 
-  const heroCovers = (
-    topBooks.length
-      ? topBooks
-      : spotlight.map((doc) => ({
-          id: doc.key,
-          openLibraryWorkId: workIdFromKey(doc.key),
-          title: doc.title,
-          authors: (doc.author_name || ["Unknown"]).join(", "),
-          coverUrl: coverUrlFromId(doc.cover_i, "L"),
-        }))
-  ).slice(0, 4);
+  const fromSpotlight = spotlight.map((doc) => ({
+    id: doc.key,
+    openLibraryWorkId: workIdFromKey(doc.key),
+    title: doc.title,
+    authors: (doc.author_name || ["Unknown"]).join(", "),
+    coverUrl: coverUrlFromId(doc.cover_i, "L"),
+  }));
+
+  const heroSeen = new Set<string>();
+  const heroCovers = [...topBooks, ...fromSpotlight]
+    .filter((book) => {
+      const key = book.openLibraryWorkId;
+      if (heroSeen.has(key)) return false;
+      heroSeen.add(key);
+      return true;
+    })
+    .slice(0, 4);
 
   return (
     <>
