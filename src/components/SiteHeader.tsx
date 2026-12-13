@@ -8,7 +8,7 @@ export async function SiteHeader() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link href="/" className="brand-mark">
-          Leaf &amp; Margin
+          Breakfast Club
         </Link>
         <nav className="site-nav" aria-label="Main">
           <Link href="/search">Search</Link>
@@ -18,7 +18,9 @@ export async function SiteHeader() {
           </Link>
           {session?.user ? (
             <>
-              <Link href="/me">{session.user.name?.split(" ")[0] || "Profile"}</Link>
+              <Link href="/me" className="nav-cta">
+                {session.user.name?.split(" ")[0] || "Profile"}
+              </Link>
               <form
                 action={async () => {
                   "use server";
@@ -31,8 +33,8 @@ export async function SiteHeader() {
               </form>
             </>
           ) : (
-            <Link href="/login" className="nav-cta">
-              Sign in
+            <Link href="/login" className="btn-primary btn-compact">
+              Join →
             </Link>
           )}
         </nav>

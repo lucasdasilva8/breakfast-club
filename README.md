@@ -1,10 +1,10 @@
-# Leaf & Margin
+# Breakfast Club
 
 Chapter-by-chapter book discussions — read on your own, talk in the margins together. No book text is hosted; readers bring their own copies.
 
 ## Features (MVP)
 
-- Retro paper / warm earthy web UI
+- Warm paper / earthy web UI
 - Home hero + top commented books this week + suggestions
 - Open Library search and book hubs
 - Chapter comment threads with replies

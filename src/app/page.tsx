@@ -1,34 +1,51 @@
 import Link from "next/link";
-import { BookRow } from "@/components/BookRow";
+import { BookCard } from "@/components/BookCard";
+import { BookCover } from "@/components/BookCover";
 import { Reveal } from "@/components/Reveal";
 import { auth } from "@/lib/auth";
 import { getSuggestedBooks, getTopCommentedBooks } from "@/lib/books";
+import { coverUrlFromId, searchBooks, workIdFromKey } from "@/lib/openlibrary";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await auth();
-  const [topBooks, suggestions] = await Promise.all([
-    getTopCommentedBooks(7, 10),
+  const [topBooks, suggestions, spotlight] = await Promise.all([
+    getTopCommentedBooks(7, 8),
     getSuggestedBooks(session?.user?.id, 8),
+    searchBooks("classic novels", 6).catch(() => []),
   ]);
+
+  const heroCovers = (
+    topBooks.length
+      ? topBooks
+      : spotlight.map((doc) => ({
+          id: doc.key,
+          openLibraryWorkId: workIdFromKey(doc.key),
+          title: doc.title,
+          authors: (doc.author_name || ["Unknown"]).join(", "),
+          coverUrl: coverUrlFromId(doc.cover_i, "L"),
+        }))
+  ).slice(0, 4);
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-inner">
-          <h1 className="hero-brand">Leaf &amp; Margin</h1>
+      <section className="hero hero-split">
+        <div className="hero-copy">
+          <p className="hero-eyebrow">A chapter-by-chapter reading circle</p>
+          <h1 className="hero-brand">Breakfast Club</h1>
           <p className="hero-lede">
-            Read alone. Talk chapter by chapter — like a quiet forum in the
-            margins of every book.
+            Read on your own schedule. Meet in the margins — leave notes,
+            reply chapter by chapter, and keep a quiet library of what you’re
+            reading.
           </p>
           <p className="hero-support">
-            No book text hosted here. Bring your own copy, find the chapter
-            you’re on, and leave a note for fellow readers.
+            No book text hosted here. Bring your copy, find the chapter you’re
+            on, and talk with fellow readers.
           </p>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
-              Find a book
+              Find a book →
             </Link>
             {session?.user ? (
               <Link href="/library" className="btn-secondary">
@@ -36,39 +53,84 @@ export default async function HomePage() {
               </Link>
             ) : (
               <Link href="/login" className="btn-secondary">
-                Sign in
+                Join the club
               </Link>
             )}
+          </div>
+          <ul className="hero-points">
+            <li>Chapter forums</li>
+            <li>Reading log</li>
+            <li>Weekly picks</li>
+          </ul>
+        </div>
+        <div className="hero-visual" aria-hidden={heroCovers.length === 0}>
+          <div className="cover-stack">
+            {heroCovers.map((book, i) => (
+              <Link
+                key={book.id || book.openLibraryWorkId}
+                href={`/books/${book.openLibraryWorkId}`}
+                className={`cover-stack-item cover-stack-${i + 1}`}
+              >
+                <BookCover
+                  title={book.title}
+                  coverUrl={book.coverUrl}
+                  size="lg"
+                />
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      <div className="page-shell">
+      <div className="page-shell tight">
         <Reveal>
           <section className="section" id="this-week">
-            <h2>Top commented this week</h2>
-            <p className="section-intro">
-              Books gathering the most margin notes in the last seven days.
-            </p>
+            <div className="section-head">
+              <div>
+                <h2>Top commented this week</h2>
+                <p className="section-intro">
+                  Books gathering the most margin notes in the last seven days.
+                </p>
+              </div>
+              <Link href="/search" className="btn-secondary">
+                Browse all →
+              </Link>
+            </div>
             {topBooks.length ? (
-              <div className="book-grid">
+              <div className="cover-grid">
                 {topBooks.map((book) => (
-                  <BookRow
+                  <BookCard
                     key={book.id}
                     workId={book.openLibraryWorkId}
                     title={book.title}
                     authors={book.authors}
                     coverUrl={book.coverUrl}
-                    meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"} this week`}
+                    meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"}`}
                   />
                 ))}
               </div>
             ) : (
-              <p className="empty-state">
-                The shelves are quiet this week.{" "}
-                <Link href="/search">Open a book</Link> and leave the first
-                note.
-              </p>
+              <div className="empty-panel">
+                <p className="empty-state">
+                  The table is set, but nobody’s left a note yet.{" "}
+                  <Link href="/search">Open a book</Link> and start the first
+                  conversation.
+                </p>
+                {spotlight.length ? (
+                  <div className="cover-grid">
+                    {spotlight.slice(0, 4).map((doc) => (
+                      <BookCard
+                        key={doc.key}
+                        workId={workIdFromKey(doc.key)}
+                        title={doc.title}
+                        authors={(doc.author_name || ["Unknown"]).join(", ")}
+                        coverUrl={coverUrlFromId(doc.cover_i, "L")}
+                        meta="Start a thread"
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             )}
             <p className="muted-note" style={{ marginTop: "1.25rem" }}>
               Full weekly rankings by category are coming on the{" "}
@@ -78,17 +140,53 @@ export default async function HomePage() {
         </Reveal>
 
         <Reveal>
+          <section className="section values-section">
+            <h2>How the club works</h2>
+            <div className="values-grid">
+              <article>
+                <h3>Read alone</h3>
+                <p>
+                  Keep your own pace and edition. We never host the book text —
+                  only the conversation around it.
+                </p>
+              </article>
+              <article>
+                <h3>Talk by chapter</h3>
+                <p>
+                  Each chapter is its own quiet forum. Leave a note, reply to
+                  others, and stay spoiler-kind.
+                </p>
+              </article>
+              <article>
+                <h3>Log your shelf</h3>
+                <p>
+                  Want to read, currently reading, finished — jump back to the
+                  chapter you’re on in one click.
+                </p>
+              </article>
+            </div>
+          </section>
+        </Reveal>
+
+        <Reveal>
           <section className="section" id="suggestions">
-            <h2>Suggestions</h2>
-            <p className="section-intro">
-              {session?.user
-                ? "Picks drawn from your library and recent discussion."
-                : "Recently discussed titles — sign in for picks from your shelves."}
-            </p>
+            <div className="section-head">
+              <div>
+                <h2>Suggestions</h2>
+                <p className="section-intro">
+                  {session?.user
+                    ? "Picks drawn from your library and recent discussion."
+                    : "Warm-up titles from the catalog — sign in for picks from your shelves."}
+                </p>
+              </div>
+              <Link href="/library" className="btn-secondary">
+                My library →
+              </Link>
+            </div>
             {suggestions.length ? (
-              <div className="book-grid">
+              <div className="cover-grid">
                 {suggestions.map((book) => (
-                  <BookRow
+                  <BookCard
                     key={book.id}
                     workId={book.openLibraryWorkId}
                     title={book.title}
@@ -98,11 +196,23 @@ export default async function HomePage() {
                   />
                 ))}
               </div>
+            ) : spotlight.length ? (
+              <div className="cover-grid">
+                {spotlight.map((doc) => (
+                  <BookCard
+                    key={doc.key}
+                    workId={workIdFromKey(doc.key)}
+                    title={doc.title}
+                    authors={(doc.author_name || ["Unknown"]).join(", ")}
+                    coverUrl={coverUrlFromId(doc.cover_i, "L")}
+                    meta="From the catalog"
+                  />
+                ))}
+              </div>
             ) : (
               <p className="empty-state">
-                Suggestions will appear as readers start logging books and
-                commenting. <Link href="/search">Browse the catalog</Link> to
-                begin.
+                Suggestions will appear as readers start logging books.{" "}
+                <Link href="/search">Browse the catalog</Link> to begin.
               </p>
             )}
           </section>

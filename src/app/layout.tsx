@@ -23,8 +23,8 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Leaf & Margin",
-    template: "%s · Leaf & Margin",
+    default: "Breakfast Club",
+    template: "%s · Breakfast Club",
   },
   description:
     "Chapter-by-chapter book discussions — read on your own, talk in the margins together.",
