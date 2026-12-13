@@ -816,6 +816,78 @@ main {
   padding: 0.6rem 0.75rem;
 }
 
+.forum-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.forum-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.95rem 0.85rem;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.forum-row:hover {
+  border-color: var(--yellow-deep);
+  background: color-mix(in srgb, var(--yellow) 12%, var(--panel));
+}
+
+.forum-row h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 400;
+  margin: 0 0 0.25rem;
+}
+
+.forum-row p {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.forum-count {
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--earth);
+  background: color-mix(in srgb, var(--yellow) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--yellow) 50%, var(--rule));
+  padding: 0.35rem 0.55rem;
+}
+
+.forum-form {
+  max-width: 32rem;
+}
+
+.forum-select {
+  font: inherit;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--cream) 85%, white);
+  color: var(--ink);
+  border-radius: 2px;
+  width: 100%;
+}
+
+.forum-post {
+  padding-bottom: 0.5rem;
+}
+
+.forum-post-body {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 1.05rem;
+}
+
 .shelf-block {
   margin-bottom: 2.5rem;
 }

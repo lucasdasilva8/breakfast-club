@@ -13,6 +13,7 @@ export async function SiteHeader() {
         </Link>
         <nav className="site-nav" aria-label="Main">
           <Link href="/search">Search</Link>
+          <Link href="/forums">Forums</Link>
           <Link href="/library">Library</Link>
           <Link href="/top" className="nav-muted">
             Top

@@ -8,9 +8,9 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String?
-  email         String?   @unique
+  email         String?        @unique
   emailVerified DateTime?
   image         String?
   passwordHash  String?
@@ -18,7 +18,10 @@ model User {
   sessions      Session[]
   comments      Comment[]
   bookLogs      BookLog[]
-  createdAt     DateTime  @default(now())
+  forums        Forum[]
+  forumPosts    ForumPost[]
+  forumComments ForumComment[]
+  createdAt     DateTime       @default(now())
 }
 
 model Account {
@@ -114,4 +117,50 @@ model BookLog {
 
   @@unique([userId, bookId])
   @@index([userId, status])
+}
+
+model Forum {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  description String
+  genre       String
+  createdById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  posts       ForumPost[]
+
+  @@index([genre])
+}
+
+model ForumPost {
+  id        String         @id @default(cuid())
+  forumId   String
+  userId    String
+  title     String
+  body      String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  forum     Forum          @relation(fields: [forumId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments  ForumComment[]
+
+  @@index([forumId, createdAt])
+}
+
+model ForumComment {
+  id        String         @id @default(cuid())
+  postId    String
+  userId    String
+  body      String
+  parentId  String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  post      ForumPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    ForumComment?  @relation("ForumReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ForumComment[] @relation("ForumReplies")
+
+  @@index([postId, createdAt])
 }
