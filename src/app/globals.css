@@ -246,63 +246,48 @@ main {
 
 .hero-visual {
   position: relative;
-  min-height: 18rem;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--ochre) 10%, var(--panel)), var(--paper-deep));
+  border: 1px solid var(--rule);
+  padding: 1.25rem;
+  min-height: 22rem;
 }
 
 .cover-stack {
-  position: relative;
-  height: 100%;
-  min-height: 20rem;
   display: grid;
-  place-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  height: 100%;
 }
 
 .cover-stack-item {
-  position: absolute;
-  transition: transform 0.25s ease;
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s ease;
 }
 
 .cover-stack-item:hover {
-  transform: translateY(-6px) scale(1.02);
-  z-index: 5;
+  transform: translateY(-4px);
 }
 
-.cover-stack-1 {
-  left: 8%;
-  top: 8%;
-  z-index: 1;
-  transform: rotate(-6deg);
-}
+.cover-stack-1 { transform: rotate(-2deg); }
+.cover-stack-2 { transform: rotate(2.5deg); }
+.cover-stack-3 { transform: rotate(1.5deg); }
+.cover-stack-4 { transform: rotate(-2.5deg); }
 
-.cover-stack-2 {
-  right: 10%;
-  top: 0;
-  z-index: 2;
-  transform: rotate(5deg);
-}
-
-.cover-stack-3 {
-  left: 18%;
-  bottom: 0;
-  z-index: 3;
-  transform: rotate(3deg);
-}
-
-.cover-stack-4 {
-  right: 16%;
-  bottom: 6%;
-  z-index: 4;
-  transform: rotate(-3deg);
+.cover-stack-item .book-cover {
+  height: 12.5rem;
+  width: 8.5rem;
 }
 
 @media (max-width: 899px) {
-  .cover-stack {
+  .hero-visual {
     min-height: 16rem;
   }
 
   .cover-stack-item .book-cover {
-    height: 11rem;
-    width: 7.5rem;
+    height: 10rem;
+    width: 7rem;
   }
 }
 
