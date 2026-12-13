@@ -10,6 +10,7 @@
     "lint": "eslint",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
+    "seed:books": "tsx prisma/seed-books.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

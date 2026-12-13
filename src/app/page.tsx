@@ -2,7 +2,11 @@ import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { BookCover } from "@/components/BookCover";
 import { Reveal } from "@/components/Reveal";
-import { getSuggestedBooks, getTopCommentedBooks } from "@/lib/books";
+import {
+  getCatalogPicks,
+  getSuggestedBooks,
+  getTopCommentedBooks,
+} from "@/lib/books";
 import { coverUrlFromId, searchBooks, workIdFromKey } from "@/lib/openlibrary";
 import { getSessionSafe } from "@/lib/session";
 
@@ -10,10 +14,11 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await getSessionSafe();
-  const [topBooks, suggestions, spotlight] = await Promise.all([
+  const [topBooks, suggestions, spotlight, wantToRead] = await Promise.all([
     getTopCommentedBooks(7, 8),
     getSuggestedBooks(session?.user?.id, 8),
     searchBooks("classic novels", 6).catch(() => []),
+    getCatalogPicks(8),
   ]);
 
   const fromSpotlight = spotlight.map((doc) => ({
@@ -171,6 +176,42 @@ export default async function HomePage() {
                 </p>
               </article>
             </div>
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section className="section" id="want-to-read">
+            <div className="section-head">
+              <div>
+                <h2>Want to read</h2>
+                <p className="section-intro">
+                  A rotating shelf of titles ready to open — add any of them to
+                  your library when you’re signed in.
+                </p>
+              </div>
+              <Link href="/search" className="btn-secondary">
+                Search more →
+              </Link>
+            </div>
+            {wantToRead.length ? (
+              <div className="cover-grid">
+                {wantToRead.map((book) => (
+                  <BookCard
+                    key={book.id}
+                    workId={book.openLibraryWorkId}
+                    title={book.title}
+                    authors={book.authors}
+                    coverUrl={book.coverUrl}
+                    meta="Want to read pick"
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="empty-state">
+                Run <code>npm run seed:books</code> to fill this shelf, or{" "}
+                <Link href="/search">search</Link> and open a few titles.
+              </p>
+            )}
           </section>
         </Reveal>
 

@@ -22,6 +22,16 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Seed popular “want to read” books
+
+Pulls a batch of well-known titles (plus a few Open Library searches) into your catalog:
+
+```bash
+npm run seed:books
+```
+
+They show up on the home **Want to read** shelf. Open any book and hit **Want to read** while signed in to put it on your personal library.
+
 ## Deploy on Render (browse the live site)
 
 GitHub stores the code; Render runs the Next.js server so you get a public URL.

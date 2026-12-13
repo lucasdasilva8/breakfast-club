@@ -91,6 +91,26 @@ export async function getTopCommentedBooks(days = 7, limit = 12) {
   }
 }
 
+export async function getCatalogPicks(limit = 12) {
+  try {
+    const books = await prisma.book.findMany({
+      orderBy: { createdAt: "desc" },
+      take: Math.max(limit * 3, 24),
+    });
+    // Light shuffle so the shelf feels fresh each load
+    for (let i = books.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [books[i], books[j]] = [books[j], books[i]];
+    }
+    return books.slice(0, limit).map((book) => ({
+      ...book,
+      reason: "Want to read pick",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getSuggestedBooks(userId?: string | null, limit = 8) {
   try {
     if (userId) {
@@ -124,8 +144,20 @@ export async function getSuggestedBooks(userId?: string | null, limit = 8) {
       if (books.length >= limit) break;
     }
 
+    if (books.length >= Math.min(4, limit)) {
+      return books.map(({ book, reason }) => ({ ...book, reason }));
+    }
+
+    const catalog = await getCatalogPicks(limit);
+    for (const book of catalog) {
+      if (seen.has(book.id)) continue;
+      books.push({ book, reason: "Want to read pick" });
+      seen.add(book.id);
+      if (books.length >= limit) break;
+    }
+
     return books.map(({ book, reason }) => ({ ...book, reason }));
   } catch {
-    return [];
+    return getCatalogPicks(limit);
   }
 }
