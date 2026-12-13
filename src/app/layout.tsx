@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Literata, Outfit } from "next/font/google";
 import { Providers } from "@/components/Providers";
-import { SideGarden } from "@/components/SideGarden";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col antialiased game-body">
         <Providers>
           <div className="game-stage">
-            <SideGarden />
             <div className="game-panel">
               <SiteHeader />
               <main>{children}</main>

@@ -99,134 +99,8 @@ body::before {
 
 @media (min-width: 900px) {
   .game-panel {
-    margin: 0 6.5rem;
     border-radius: 0 0 18px 18px;
   }
-}
-
-/* Side plant decorations */
-.side-garden {
-  display: none;
-  pointer-events: none;
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  width: 6.75rem;
-  z-index: 3;
-  color: var(--moss-deep);
-}
-
-@media (min-width: 900px) {
-  .side-garden {
-    display: block;
-  }
-}
-
-.side-garden-left {
-  left: 0.15rem;
-}
-
-.side-garden-right {
-  right: 0.15rem;
-}
-
-.side-vine {
-  position: absolute;
-  width: 5.5rem;
-  opacity: 0.92;
-}
-
-.side-vine-tall {
-  top: 4.5rem;
-  left: 0.6rem;
-  height: 26rem;
-  animation: plant-sway 7s ease-in-out infinite;
-}
-
-.side-vine-low {
-  bottom: 1rem;
-  left: 1rem;
-  height: 18rem;
-  animation: plant-sway 8.5s ease-in-out infinite reverse;
-}
-
-.side-pot {
-  position: absolute;
-  width: 4.6rem;
-  height: auto;
-}
-
-.side-pot-mid {
-  top: 42%;
-  left: 1.1rem;
-  animation: plant-bob 5.5s ease-in-out infinite;
-}
-
-.side-pot-high {
-  top: 18%;
-  right: 0.8rem;
-  left: auto;
-  animation: plant-bob 6.2s ease-in-out infinite 0.4s;
-}
-
-.side-vine.mirror {
-  transform: scaleX(-1);
-  left: auto;
-  right: 0.5rem;
-}
-
-.side-vine.mirror.side-vine-low {
-  right: 0.9rem;
-}
-
-.plant-stem {
-  color: var(--moss-deep);
-}
-
-.plant-leaf {
-  fill: var(--leaf);
-  stroke: var(--leaf-dark);
-  stroke-width: 1.2;
-}
-
-.plant-leaf-a { fill: #7ea34a; }
-.plant-leaf-b { fill: #6f9340; }
-.plant-leaf-c { fill: #8ab356; }
-
-.plant-bloom {
-  fill: var(--yellow);
-  stroke: var(--yellow-deep);
-  stroke-width: 1;
-}
-
-.plant-bloom-soft {
-  fill: var(--yellow-soft);
-}
-
-.plant-pot {
-  fill: var(--pot);
-  stroke: var(--pot-deep);
-  stroke-width: 1.5;
-}
-
-.plant-pot-rim {
-  fill: #d4894a;
-  stroke: var(--pot-deep);
-  stroke-width: 1.2;
-}
-
-@keyframes plant-sway {
-  0%, 100% { transform: rotate(-1.5deg); }
-  50% { transform: rotate(1.8deg); }
-}
-
-.side-vine.mirror {
-  transform-origin: center top;
-}
-
-@keyframes plant-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
 }
 
 a {
@@ -984,6 +858,14 @@ main {
   font-weight: 500;
 }
 
+.auth-hint {
+  margin: -0.25rem 0 0;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
 .auth-error {
   margin: 0;
   font-family: var(--font-ui);
@@ -1078,52 +960,111 @@ main {
 
 .rating-block {
   margin: 1rem 0 1.15rem;
-  padding: 0.85rem 0.9rem;
+  padding: 0.95rem 1rem 1.05rem;
   border: 2px solid var(--game-frame);
-  background: color-mix(in srgb, var(--yellow) 14%, var(--panel));
+  background: color-mix(in srgb, var(--yellow) 16%, var(--panel));
   box-shadow: 3px 3px 0 var(--moss-bright);
   border-radius: 3px;
+}
+
+.rating-block.beli {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.rating-beli-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .rating-summary {
   display: flex;
   align-items: baseline;
   gap: 0.65rem;
-  margin-bottom: 0.45rem;
 }
 
 .rating-score {
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: 2rem;
   line-height: 1;
 }
 
 .rating-meta {
   font-family: var(--font-ui);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
+}
+
+.rating-label {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  min-height: 1.25rem;
+  margin: 0;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.rating-label.on {
+  color: var(--ink);
+  transform: translateY(-1px);
 }
 
 .rating-stars {
   display: flex;
-  gap: 0.2rem;
+  gap: 0.15rem;
+}
+
+.beli-stars {
+  gap: 0.35rem;
 }
 
 .star-btn {
   font: inherit;
-  font-size: 1.45rem;
+  font-size: 2.15rem;
   line-height: 1;
   border: none;
   background: transparent;
-  color: color-mix(in srgb, var(--ink) 25%, var(--rule));
+  color: color-mix(in srgb, var(--ink) 18%, var(--rule));
   cursor: pointer;
-  padding: 0 0.1rem;
+  padding: 0.1rem 0.15rem;
+  transition: transform 0.12s ease, color 0.12s ease;
 }
 
-.star-btn.active,
-.star-btn:hover {
+.star-btn:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.star-btn.active {
   color: var(--yellow-deep);
   text-shadow: 0 1px 0 var(--game-frame);
+  transform: scale(1.12);
+}
+
+.star-btn:hover {
+  color: var(--yellow-deep);
+  transform: scale(1.18) translateY(-2px);
+}
+
+.rating-thanks {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--moss-deep);
+}
+
+.rating-block.rated-pop {
+  animation: rate-pop 0.45s ease;
+}
+
+@keyframes rate-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.02); box-shadow: 5px 5px 0 var(--yellow); }
+  100% { transform: scale(1); }
 }
 
 .suggest-panel {
@@ -1235,21 +1176,3 @@ main {
   }
 }
 
-/* Fix mirror sway so flipped vines still animate cleanly */
-.side-garden-right .side-vine-tall {
-  animation-name: plant-sway-mirror;
-}
-
-@keyframes plant-sway-mirror {
-  0%, 100% { transform: scaleX(-1) rotate(-1.5deg); }
-  50% { transform: scaleX(-1) rotate(1.8deg); }
-}
-
-.side-garden-right .side-vine-low {
-  animation-name: plant-sway-mirror-rev;
-}
-
-@keyframes plant-sway-mirror-rev {
-  0%, 100% { transform: scaleX(-1) rotate(1.5deg); }
-  50% { transform: scaleX(-1) rotate(-1.8deg); }
-}

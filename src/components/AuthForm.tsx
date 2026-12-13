@@ -3,11 +3,18 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  safeCallbackUrl,
+  validateEmail,
+  validatePassword,
+} from "@/lib/security";
 
 export function AuthForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const callbackUrl = params.get("callbackUrl") || "/";
+  const callbackUrl = safeCallbackUrl(params.get("callbackUrl"), "/");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -21,9 +28,19 @@ export function AuthForm() {
     const password = String(fd.get("password") || "");
     const name = String(fd.get("name") || "").trim();
 
-    if (password.length < 6) {
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.ok) {
       setPending(false);
-      setError("Password needs at least 6 characters.");
+      setError(emailCheck.message);
+      return;
+    }
+
+    const passwordCheck = validatePassword(password, {
+      forRegister: mode === "register",
+    });
+    if (!passwordCheck.ok) {
+      setPending(false);
+      setError(passwordCheck.message);
       return;
     }
 
@@ -39,8 +56,8 @@ export function AuthForm() {
     if (res?.error) {
       setError(
         mode === "register"
-          ? "Could not create that account — try another email, or sign in if you already joined."
-          : "That email and password didn’t match. Try again or create an account."
+          ? "Could not create that account — try another email, a stronger password, or sign in if you already joined."
+          : "That email and password didn’t match. Try again, or wait a bit if you’ve tried too many times."
       );
       return;
     }
@@ -86,6 +103,7 @@ export function AuthForm() {
               name="name"
               type="text"
               autoComplete="name"
+              maxLength={60}
               placeholder="What should we call you?"
             />
           </label>
@@ -97,6 +115,10 @@ export function AuthForm() {
             type="email"
             required
             autoComplete="email"
+            maxLength={254}
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder="you@example.com"
           />
         </label>
@@ -106,13 +128,24 @@ export function AuthForm() {
             name="password"
             type="password"
             required
-            minLength={6}
+            minLength={mode === "register" ? PASSWORD_MIN : 6}
+            maxLength={PASSWORD_MAX}
             autoComplete={
               mode === "register" ? "new-password" : "current-password"
             }
-            placeholder="At least 6 characters"
+            placeholder={
+              mode === "register"
+                ? `At least ${PASSWORD_MIN} characters`
+                : "Your password"
+            }
           />
         </label>
+        {mode === "register" ? (
+          <p className="auth-hint">
+            Use {PASSWORD_MIN}+ characters with at least one letter and one
+            number. Avoid spaces.
+          </p>
+        ) : null}
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
         <button type="submit" className="btn-primary" disabled={pending}>
           {pending
