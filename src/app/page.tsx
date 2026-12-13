@@ -2,14 +2,14 @@ import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { BookCover } from "@/components/BookCover";
 import { Reveal } from "@/components/Reveal";
-import { auth } from "@/lib/auth";
 import { getSuggestedBooks, getTopCommentedBooks } from "@/lib/books";
 import { coverUrlFromId, searchBooks, workIdFromKey } from "@/lib/openlibrary";
+import { getSessionSafe } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const session = await auth();
+  const session = await getSessionSafe();
   const [topBooks, suggestions, spotlight] = await Promise.all([
     getTopCommentedBooks(7, 8),
     getSuggestedBooks(session?.user?.id, 8),

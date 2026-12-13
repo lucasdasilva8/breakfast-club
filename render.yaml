@@ -1,0 +1,20 @@
+# Blueprint: connect this GitHub repo in Render → New → Blueprint
+# Browse-only demo: SQLite on the instance disk (login can wait).
+services:
+  - type: web
+    name: breakfast-club
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma db push && npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22.12.0"
+      - key: DATABASE_URL
+        value: file:./prod.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_TRUST_HOST
+        value: "true"

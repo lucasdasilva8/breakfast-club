@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { auth, signOut } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { getSessionSafe } from "@/lib/session";
 
 export async function SiteHeader() {
-  const session = await auth();
+  const session = await getSessionSafe();
 
   return (
     <header className="site-header">

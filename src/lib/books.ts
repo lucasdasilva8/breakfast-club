@@ -44,77 +44,88 @@ export async function ensureBook(workId: string, chapterHint?: number) {
 }
 
 export async function getTopCommentedBooks(days = 7, limit = 12) {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  try {
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-  const grouped = await prisma.comment.groupBy({
-    by: ["chapterId"],
-    where: { createdAt: { gte: since } },
-    _count: { _all: true },
-  });
+    const grouped = await prisma.comment.groupBy({
+      by: ["chapterId"],
+      where: { createdAt: { gte: since } },
+      _count: { _all: true },
+    });
 
-  if (!grouped.length) return [];
+    if (!grouped.length) return [];
 
-  const chapters = await prisma.chapter.findMany({
-    where: { id: { in: grouped.map((g) => g.chapterId) } },
-    select: { id: true, bookId: true },
-  });
+    const chapters = await prisma.chapter.findMany({
+      where: { id: { in: grouped.map((g) => g.chapterId) } },
+      select: { id: true, bookId: true },
+    });
 
-  const counts = new Map<string, number>();
-  for (const g of grouped) {
-    const chapter = chapters.find((c) => c.id === g.chapterId);
-    if (!chapter) continue;
-    counts.set(chapter.bookId, (counts.get(chapter.bookId) || 0) + g._count._all);
+    const counts = new Map<string, number>();
+    for (const g of grouped) {
+      const chapter = chapters.find((c) => c.id === g.chapterId);
+      if (!chapter) continue;
+      counts.set(chapter.bookId, (counts.get(chapter.bookId) || 0) + g._count._all);
+    }
+
+    const ranked = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit);
+
+    if (!ranked.length) return [];
+
+    const books = await prisma.book.findMany({
+      where: { id: { in: ranked.map(([id]) => id) } },
+    });
+
+    return ranked
+      .map(([id, commentCount]) => {
+        const book = books.find((b) => b.id === id);
+        if (!book) return null;
+        return { ...book, commentCount };
+      })
+      .filter(Boolean) as (Awaited<ReturnType<typeof prisma.book.findMany>>[number] & {
+      commentCount: number;
+    })[];
+  } catch {
+    return [];
   }
-
-  const ranked = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit);
-
-  if (!ranked.length) return [];
-
-  const books = await prisma.book.findMany({
-    where: { id: { in: ranked.map(([id]) => id) } },
-  });
-
-  return ranked
-    .map(([id, commentCount]) => {
-      const book = books.find((b) => b.id === id);
-      if (!book) return null;
-      return { ...book, commentCount };
-    })
-    .filter(Boolean) as (Awaited<ReturnType<typeof prisma.book.findMany>>[number] & {
-    commentCount: number;
-  })[];
 }
 
 export async function getSuggestedBooks(userId?: string | null, limit = 8) {
-  if (userId) {
-    const logs = await prisma.bookLog.findMany({
-      where: { userId, status: { in: ["READING", "WANT_TO_READ"] } },
-      include: { book: true },
-      orderBy: { updatedAt: "desc" },
-      take: limit,
-    });
-    if (logs.length) {
-      return logs.map((l) => ({ ...l.book, reason: l.status === "READING" ? "On your shelf" : "Want to read" }));
+  try {
+    if (userId) {
+      const logs = await prisma.bookLog.findMany({
+        where: { userId, status: { in: ["READING", "WANT_TO_READ"] } },
+        include: { book: true },
+        orderBy: { updatedAt: "desc" },
+        take: limit,
+      });
+      if (logs.length) {
+        return logs.map((l) => ({
+          ...l.book,
+          reason: l.status === "READING" ? "On your shelf" : "Want to read",
+        }));
+      }
     }
+
+    const recent = await prisma.comment.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 40,
+      include: { chapter: { include: { book: true } } },
+    });
+
+    const seen = new Set<string>();
+    const books: { book: (typeof recent)[0]["chapter"]["book"]; reason: string }[] = [];
+    for (const c of recent) {
+      const b = c.chapter.book;
+      if (seen.has(b.id)) continue;
+      seen.add(b.id);
+      books.push({ book: b, reason: "Recently discussed" });
+      if (books.length >= limit) break;
+    }
+
+    return books.map(({ book, reason }) => ({ ...book, reason }));
+  } catch {
+    return [];
   }
-
-  const recent = await prisma.comment.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 40,
-    include: { chapter: { include: { book: true } } },
-  });
-
-  const seen = new Set<string>();
-  const books: { book: (typeof recent)[0]["chapter"]["book"]; reason: string }[] = [];
-  for (const c of recent) {
-    const b = c.chapter.book;
-    if (seen.has(b.id)) continue;
-    seen.add(b.id);
-    books.push({ book: b, reason: "Recently discussed" });
-    if (books.length >= limit) break;
-  }
-
-  return books.map(({ book, reason }) => ({ ...book, reason }));
 }

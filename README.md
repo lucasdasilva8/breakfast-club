@@ -11,7 +11,7 @@ Chapter-by-chapter book discussions — read on your own, talk in the margins to
 - Personal reading log (`/library`: want / reading / finished)
 - Auth via email + password (optional Google OAuth)
 
-## Quick start
+## Quick start (local)
 
 ```bash
 npm install
@@ -21,6 +21,17 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Deploy on Render (browse the live site)
+
+GitHub stores the code; Render runs the Next.js server so you get a public URL.
+
+1. Push is already on https://github.com/lucasdasilva8/breakfast-club
+2. In [Render](https://dashboard.render.com): **New → Blueprint** → pick `breakfast-club`
+3. Apply the Blueprint (`render.yaml` is in the repo)
+4. Open the service URL when the deploy finishes
+
+That’s enough to navigate home, search, and open books. Login can wait — no Neon/Postgres required for this browse-only setup (SQLite on the instance).
 
 ## Environment
 
