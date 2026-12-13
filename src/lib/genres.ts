@@ -1,50 +1,90 @@
-/** Map Open Library subjects → friendly club categories. */
+/** Map Open Library subjects → a curated club genre list only. */
 
 export const CLUB_CATEGORIES = [
+  "Literary Fiction",
+  "Historical Fiction",
+  "Classics",
   "Romance",
-  "Slice of Life",
-  "Action",
   "Fantasy",
   "Sci-Fi",
   "Mystery",
+  "Thriller",
   "Horror",
-  "Comedy",
   "YA",
   "Nonfiction",
-  "Literary",
-  "Historical",
+  "Memoir",
+  "Comedy",
+  "Adventure",
 ] as const;
 
 export type ClubCategory = (typeof CLUB_CATEGORIES)[number];
 
+/** Prefer specific genres before broad ones. */
 const RULES: { label: ClubCategory; match: RegExp }[] = [
-  { label: "Romance", match: /\bromance\b|love stor|erotic fiction|dating/i },
   {
-    label: "Slice of Life",
-    match: /slice of life|domestic fiction|everyday life|family life|manners|coming of age/i,
+    label: "Memoir",
+    match: /\bmemoir\b|autobiograph|\bbiography\b|personal narrative/i,
   },
   {
-    label: "Action",
-    match: /\baction\b|adventure|war stor|thriller|suspense|espionage|martial/i,
+    label: "Romance",
+    match: /\bromance\b|love stor|romantic fiction|meet-?cute|regency romance/i,
   },
-  { label: "Fantasy", match: /fantasy|magic|dragons|fairy tale|mythical/i },
+  {
+    label: "Historical Fiction",
+    match: /historical fiction|period fiction|regency fiction|victorian fiction/i,
+  },
+  {
+    label: "Classics",
+    match:
+      /\bclassics?\b|classic literature|english literature|american literature|canonical/i,
+  },
+  {
+    label: "Literary Fiction",
+    match: /literary fiction|literary|general fiction|contemporary fiction/i,
+  },
   {
     label: "Sci-Fi",
-    match: /science fiction|sci-?fi|dystop|space opera|cyberpunk|time travel/i,
+    match:
+      /science fiction|sci-?fi|dystop|space opera|cyberpunk|time travel|speculative fiction/i,
   },
-  { label: "Mystery", match: /mystery|detective|crime fiction|noir|whodunit/i },
-  { label: "Horror", match: /horror|ghost stor|supernatural|gothic fiction|vampires/i },
-  { label: "Comedy", match: /humou?r|comedy|satire|comic novel/i },
-  { label: "YA", match: /young adult|juvenile fiction|teen fiction|ya fiction/i },
+  {
+    label: "Fantasy",
+    match: /\bfantasy\b|magic|dragons|fairy tale|epic fantasy|witchcraft/i,
+  },
+  {
+    label: "Mystery",
+    match: /\bmystery\b|detective|crime fiction|whodunit|noir fiction/i,
+  },
+  {
+    label: "Thriller",
+    match: /\bthriller\b|suspense|espionage|psychological thriller/i,
+  },
+  {
+    label: "Horror",
+    match: /\bhorror\b|ghost stor|gothic fiction|vampires|supernatural fiction/i,
+  },
+  {
+    label: "YA",
+    match: /young adult|juvenile fiction|teen fiction|\bya\b|children'?s fiction/i,
+  },
+  {
+    label: "Comedy",
+    match: /\bhumou?r\b|\bcomedy\b|\bsatire\b|comic novel|funny/i,
+  },
+  {
+    label: "Adventure",
+    match: /\badventure\b|action and adventure|quest fiction|sea stor/i,
+  },
   {
     label: "Nonfiction",
-    match: /biography|autobiography|memoir|history|essay|nonfiction|self-help|politics/i,
+    match:
+      /\bnonfiction\b|non-fiction|essay|history|politics|self-help|science\b|philosophy/i,
   },
-  { label: "Literary", match: /literary fiction|classic literature|modern classic/i },
-  { label: "Historical", match: /historical fiction|period fiction/i },
 ];
 
-export function parseSubjects(raw: string | string[] | null | undefined): string[] {
+export function parseSubjects(
+  raw: string | string[] | null | undefined
+): string[] {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
   try {
@@ -59,38 +99,26 @@ export function parseSubjects(raw: string | string[] | null | undefined): string
     .filter(Boolean);
 }
 
+/**
+ * Only return curated genres. Never fall back to raw Open Library subjects
+ * (those create noisy mislabels like "Astronomy" or "Jewelry").
+ */
 export function categorizeSubjects(
   subjects: string[],
-  limit = 4
-): string[] {
-  const found: string[] = [];
+  limit = 3
+): ClubCategory[] {
+  const found: ClubCategory[] = [];
   for (const rule of RULES) {
     if (subjects.some((s) => rule.match.test(s))) {
-      found.push(rule.label);
+      if (!found.includes(rule.label)) found.push(rule.label);
       if (found.length >= limit) break;
     }
   }
-  if (found.length) return found;
-
-  // Fallback: tidy first few subjects that look like genres
-  return subjects
-    .filter((s) => s.length > 2 && s.length < 28 && !/\d{4}/.test(s))
-    .slice(0, Math.min(3, limit))
-    .map((s) => s.replace(/\bfiction\b/i, "").trim())
-    .filter(Boolean);
+  return found;
 }
 
 export function genresFromBook(book: {
   subjects?: string | null;
-}): string[] {
+}): ClubCategory[] {
   return categorizeSubjects(parseSubjects(book.subjects));
-}
-
-export function shortSummary(text: string | null | undefined, max = 280): string {
-  if (!text) return "";
-  const cleaned = text.replace(/\s+/g, " ").trim();
-  if (cleaned.length <= max) return cleaned;
-  const cut = cleaned.slice(0, max);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim()}…`;
 }

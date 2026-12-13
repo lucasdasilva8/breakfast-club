@@ -8,41 +8,148 @@ import {
   getSuggestedBooks,
   getTopCommentedBooks,
   getTopRatedBooks,
+  takeDistinctBooks,
 } from "@/lib/books";
 import { coverUrlFromId, searchBooks, workIdFromKey } from "@/lib/openlibrary";
 import { getSessionSafe } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+type ShelfBook = {
+  id: string;
+  openLibraryWorkId: string;
+  title: string;
+  authors: string;
+  coverUrl?: string | null;
+  subjects?: string | null;
+  description?: string | null;
+  meta?: string;
+};
+
+function Shelf({
+  books,
+}: {
+  books: ShelfBook[];
+}) {
+  if (!books.length) return null;
+  return (
+    <div className="cover-grid">
+      {books.map((book) => (
+        <BookCard
+          key={book.id || book.openLibraryWorkId}
+          workId={book.openLibraryWorkId}
+          title={book.title}
+          authors={book.authors}
+          coverUrl={book.coverUrl}
+          subjects={book.subjects}
+          blurb={book.description}
+          meta={book.meta}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const session = await getSessionSafe();
-  const [topBooks, suggestions, spotlight, wantToRead, clubSuggested, topRated] =
+  const signedIn = Boolean(session?.user);
+
+  const [topRaw, suggestionsRaw, spotlight, clubSuggestedRaw, topRatedRaw] =
     await Promise.all([
-      getTopCommentedBooks(7, 8),
-      getSuggestedBooks(session?.user?.id, 8),
-      searchBooks("classic novels", 6).catch(() => []),
-      getCatalogPicks(8),
-      getClubSuggestedBooks(8),
-      getTopRatedBooks(8),
+      getTopCommentedBooks(7, 16),
+      getSuggestedBooks(session?.user?.id, 16),
+      searchBooks("classic novels", 8).catch(() => []),
+      getClubSuggestedBooks(12),
+      getTopRatedBooks(12),
     ]);
 
-  const fromSpotlight = spotlight.map((doc) => ({
-    id: doc.key,
-    openLibraryWorkId: workIdFromKey(doc.key),
-    title: doc.title,
-    authors: (doc.author_name || ["Unknown"]).join(", "),
-    coverUrl: coverUrlFromId(doc.cover_i, "L"),
-  }));
+  const used = new Set<string>();
 
-  const heroSeen = new Set<string>();
-  const heroCovers = [...topBooks, ...fromSpotlight]
-    .filter((book) => {
-      const key = book.openLibraryWorkId;
-      if (heroSeen.has(key)) return false;
-      heroSeen.add(key);
-      return true;
-    })
-    .slice(0, 4);
+  const fromSpotlight = spotlight
+    .map((doc) => ({
+      id: doc.key,
+      openLibraryWorkId: workIdFromKey(doc.key),
+      title: doc.title,
+      authors: (doc.author_name || ["Unknown"]).join(", "),
+      coverUrl: coverUrlFromId(doc.cover_i, "L"),
+      subjects: JSON.stringify(doc.subject || []),
+      description: null as string | null,
+    }))
+    .filter((b) => Boolean(b.coverUrl));
+
+  const heroPool = [
+    ...topRaw,
+    ...clubSuggestedRaw,
+    ...fromSpotlight,
+  ];
+  const heroCovers = takeDistinctBooks(heroPool, used, 4);
+
+  // Fetch curated fills after we know what's already spoken for.
+  const starterPool = await getCatalogPicks(24, [...used]);
+
+  const topBooks = takeDistinctBooks(
+    topRaw.map((b) => ({
+      ...b,
+      meta: `${b.commentCount} note${b.commentCount === 1 ? "" : "s"} this week`,
+    })),
+    used,
+    8
+  );
+
+  const clubActivity = takeDistinctBooks(
+    [
+      ...clubSuggestedRaw.map((b) => ({ ...b, meta: b.reason })),
+      ...topRatedRaw.map((b) => ({ ...b, meta: b.reason })),
+    ],
+    used,
+    8
+  );
+
+  const hasLiveActivity = topBooks.length > 0 || clubActivity.length > 0;
+
+  // Only reserve starter titles when we will actually render that shelf.
+  const starterShelf = !clubActivity.length
+    ? takeDistinctBooks(
+        starterPool.map((b) => ({
+          ...b,
+          meta: "Start here",
+        })),
+        used,
+        8
+      )
+    : [];
+
+  const personalSuggestions = signedIn
+    ? takeDistinctBooks(
+        suggestionsRaw.map((b) => ({
+          ...b,
+          meta: "reason" in b ? String(b.reason) : "For you",
+        })),
+        used,
+        8
+      )
+    : [];
+
+  // Guests with live activity get one extra distinct row (not a duplicate of above).
+  const guestShelf =
+    !signedIn && hasLiveActivity
+      ? takeDistinctBooks(
+          starterPool.map((b) => ({
+            ...b,
+            meta: "Club pick",
+          })),
+          used,
+          8
+        )
+      : [];
+
+  const signedInWantShelf = signedIn
+    ? takeDistinctBooks(
+        starterPool.map((b) => ({ ...b, meta: "Want to read pick" })),
+        used,
+        8
+      )
+    : [];
 
   return (
     <>
@@ -63,7 +170,7 @@ export default async function HomePage() {
             <Link href="/search" className="btn-primary">
               Find a book →
             </Link>
-            {session?.user ? (
+            {signedIn ? (
               <Link href="/library" className="btn-secondary">
                 My library
               </Link>
@@ -76,7 +183,7 @@ export default async function HomePage() {
           <ul className="hero-points">
             <li>Chapter forums</li>
             <li>Reading log</li>
-            <li>Weekly picks</li>
+            <li>Quiet spoiler care</li>
           </ul>
         </div>
         <div className="hero-visual" aria-hidden={heroCovers.length === 0}>
@@ -99,64 +206,25 @@ export default async function HomePage() {
       </section>
 
       <div className="page-shell tight">
-        <Reveal>
-          <section className="section" id="this-week">
-            <div className="section-head">
-              <div>
-                <h2>Top commented this week</h2>
-                <p className="section-intro">
-                  Books gathering the most margin notes in the last seven days.
-                </p>
+        {topBooks.length ? (
+          <Reveal>
+            <section className="section" id="this-week">
+              <div className="section-head">
+                <div>
+                  <h2>Top commented this week</h2>
+                  <p className="section-intro">
+                    Books gathering the most margin notes in the last seven
+                    days.
+                  </p>
+                </div>
+                <Link href="/search" className="btn-secondary">
+                  Browse all →
+                </Link>
               </div>
-              <Link href="/search" className="btn-secondary">
-                Browse all →
-              </Link>
-            </div>
-            {topBooks.length ? (
-              <div className="cover-grid">
-                {topBooks.map((book) => (
-                  <BookCard
-                    key={book.id}
-                    workId={book.openLibraryWorkId}
-                    title={book.title}
-                    authors={book.authors}
-                    coverUrl={book.coverUrl}
-                    subjects={book.subjects}
-                    blurb={book.description}
-                    meta={`${book.commentCount} comment${book.commentCount === 1 ? "" : "s"}`}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="empty-panel">
-                <p className="empty-state">
-                  The table is set, but nobody’s left a note yet.{" "}
-                  <Link href="/search">Open a book</Link> and start the first
-                  conversation.
-                </p>
-                {spotlight.length ? (
-                  <div className="cover-grid">
-                    {spotlight.slice(0, 4).map((doc) => (
-                      <BookCard
-                        key={doc.key}
-                        workId={workIdFromKey(doc.key)}
-                        title={doc.title}
-                        authors={(doc.author_name || ["Unknown"]).join(", ")}
-                        coverUrl={coverUrlFromId(doc.cover_i, "L")}
-                        subjects={doc.subject}
-                        meta="Start a thread"
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            )}
-            <p className="muted-note" style={{ marginTop: "1.25rem" }}>
-              Full weekly rankings by category are coming on the{" "}
-              <Link href="/top">Top</Link> tab.
-            </p>
-          </section>
-        </Reveal>
+              <Shelf books={topBooks} />
+            </section>
+          </Reveal>
+        ) : null}
 
         <Reveal>
           <section className="section values-section">
@@ -187,136 +255,102 @@ export default async function HomePage() {
           </section>
         </Reveal>
 
-        <Reveal>
-          <section className="section" id="club-suggests">
-            <div className="section-head">
-              <div>
-                <h2>Club suggests</h2>
-                <p className="section-intro">
-                  What members are tipping others to read — plus top-rated
-                  titles.
-                </p>
+        {clubActivity.length ? (
+          <Reveal>
+            <section className="section" id="club-suggests">
+              <div className="section-head">
+                <div>
+                  <h2>Club suggests</h2>
+                  <p className="section-intro">
+                    What members are tipping others to read — and titles earning
+                    the warmest ratings.
+                  </p>
+                </div>
+                <Link href="/suggest" className="btn-secondary">
+                  All suggestions →
+                </Link>
               </div>
-              <Link href="/suggest" className="btn-secondary">
-                All suggestions →
-              </Link>
-            </div>
-            {clubSuggested.length || topRated.length ? (
-              <div className="cover-grid">
-                {(clubSuggested.length ? clubSuggested : topRated).map(
-                  (book) => (
-                    <BookCard
-                      key={book.id}
-                      workId={book.openLibraryWorkId}
-                      title={book.title}
-                      authors={book.authors}
-                      coverUrl={book.coverUrl}
-                      subjects={book.subjects}
-                      blurb={book.description}
-                      meta={book.reason}
-                    />
-                  )
-                )}
+              <Shelf books={clubActivity} />
+            </section>
+          </Reveal>
+        ) : (
+          <Reveal>
+            <section className="section" id="start-reading">
+              <div className="section-head">
+                <div>
+                  <h2>Start reading with us</h2>
+                  <p className="section-intro">
+                    A quiet shelf of widely loved titles — open one, leave the
+                    first margin note, and set the table for the club.
+                  </p>
+                </div>
+                <Link href="/search" className="btn-secondary">
+                  Browse the shelf →
+                </Link>
               </div>
-            ) : (
-              <p className="empty-state">
-                Rate a book or hit <strong>Suggest to the club</strong> on a
-                title page to fill this shelf.
-              </p>
-            )}
-          </section>
-        </Reveal>
+              <Shelf books={starterShelf} />
+            </section>
+          </Reveal>
+        )}
 
-        <Reveal>
-          <section className="section" id="want-to-read">
-            <div className="section-head">
-              <div>
-                <h2>Want to read</h2>
-                <p className="section-intro">
-                  A rotating shelf of titles ready to open — add any of them to
-                  your library when you’re signed in.
-                </p>
+        {signedIn && personalSuggestions.length ? (
+          <Reveal>
+            <section className="section" id="suggestions">
+              <div className="section-head">
+                <div>
+                  <h2>For you</h2>
+                  <p className="section-intro">
+                    Picks drawn from your library and recent discussion — none
+                    of these repeat the shelves above.
+                  </p>
+                </div>
+                <Link href="/library" className="btn-secondary">
+                  My library →
+                </Link>
               </div>
-              <Link href="/search" className="btn-secondary">
-                Search more →
-              </Link>
-            </div>
-            {wantToRead.length ? (
-              <div className="cover-grid">
-                {wantToRead.map((book) => (
-                  <BookCard
-                    key={book.id}
-                    workId={book.openLibraryWorkId}
-                    title={book.title}
-                    authors={book.authors}
-                    coverUrl={book.coverUrl}
-                    subjects={book.subjects}
-                    blurb={book.description}
-                    meta="Want to read pick"
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="empty-state">
-                Run <code>npm run seed:books</code> to fill this shelf, or{" "}
-                <Link href="/search">search</Link> and open a few titles.
-              </p>
-            )}
-          </section>
-        </Reveal>
+              <Shelf books={personalSuggestions} />
+            </section>
+          </Reveal>
+        ) : null}
 
-        <Reveal>
-          <section className="section" id="suggestions">
-            <div className="section-head">
-              <div>
-                <h2>Suggestions</h2>
-                <p className="section-intro">
-                  {session?.user
-                    ? "Picks drawn from your library and recent discussion."
-                    : "Warm-up titles from the catalog — sign in for picks from your shelves."}
-                </p>
+        {signedInWantShelf.length ? (
+          <Reveal>
+            <section className="section" id="want-to-read">
+              <div className="section-head">
+                <div>
+                  <h2>Want to read</h2>
+                  <p className="section-intro">
+                    Fresh titles ready to open — add any of them to your library.
+                  </p>
+                </div>
+                <Link href="/search" className="btn-secondary">
+                  Search more →
+                </Link>
               </div>
-              <Link href="/library" className="btn-secondary">
-                My library →
-              </Link>
-            </div>
-            {suggestions.length ? (
-              <div className="cover-grid">
-                {suggestions.map((book) => (
-                  <BookCard
-                    key={book.id}
-                    workId={book.openLibraryWorkId}
-                    title={book.title}
-                    authors={book.authors}
-                    coverUrl={book.coverUrl}
-                    subjects={book.subjects}
-                    blurb={book.description}
-                    meta={"reason" in book ? String(book.reason) : undefined}
-                  />
-                ))}
+              <Shelf books={signedInWantShelf} />
+            </section>
+          </Reveal>
+        ) : null}
+
+        {!signedIn && guestShelf.length && hasLiveActivity ? (
+          <Reveal>
+            <section className="section" id="guest-picks">
+              <div className="section-head">
+                <div>
+                  <h2>More from the shelf</h2>
+                  <p className="section-intro">
+                    A second quiet row of titles — sign in later to get picks
+                    from your own reading log.
+                  </p>
+                </div>
+                <Link href="/login" className="btn-secondary">
+                  Join the club →
+                </Link>
               </div>
-            ) : spotlight.length ? (
-              <div className="cover-grid">
-                {spotlight.map((doc) => (
-                  <BookCard
-                    key={doc.key}
-                    workId={workIdFromKey(doc.key)}
-                    title={doc.title}
-                    authors={(doc.author_name || ["Unknown"]).join(", ")}
-                    coverUrl={coverUrlFromId(doc.cover_i, "L")}
-                    subjects={doc.subject}
-                    meta="From the catalog"
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="empty-state">
-                Suggestions will appear as readers start logging books.{" "}
-                <Link href="/search">Browse the catalog</Link> to begin.
-              </p>
-            )}
-          </section>
-        </Reveal>
+              <Shelf books={guestShelf} />
+            </section>
+          </Reveal>
+        ) : null}
       </div>
     </>
   );

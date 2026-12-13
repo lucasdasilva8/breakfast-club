@@ -143,8 +143,8 @@ export async function browseCatalog(options: {
   }
 
   const validCategory = CLUB_CATEGORIES.includes(category as ClubCategory)
-    ? category
-    : "";
+    ? (category as ClubCategory)
+    : null;
 
   let rows = books
     .map((book) => {
@@ -335,24 +335,53 @@ export async function getClubSuggestedBooks(limit = 8) {
   }
 }
 
-export async function getCatalogPicks(limit = 12) {
+export async function getCatalogPicks(
+  limit = 12,
+  excludeWorkIds: string[] = []
+) {
   try {
+    const excluded = new Set(excludeWorkIds);
     const books = await prisma.book.findMany({
-      orderBy: { createdAt: "desc" },
-      take: Math.max(limit * 3, 24),
+      orderBy: [{ title: "asc" }],
+      take: 240,
+    });
+    // Prefer titles that look like real books and have covers.
+    const filtered = books.filter((book) => {
+      if (excluded.has(book.openLibraryWorkId)) return false;
+      if (!book.coverUrl) return false;
+      if (book.title === "Untitled") return false;
+      if (book.authors === "Unknown author") return false;
+      return true;
     });
     // Light shuffle so the shelf feels fresh each load
-    for (let i = books.length - 1; i > 0; i -= 1) {
+    for (let i = filtered.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
-      [books[i], books[j]] = [books[j], books[i]];
+      [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
     }
-    return books.slice(0, limit).map((book) => ({
+    return filtered.slice(0, limit).map((book) => ({
       ...book,
-      reason: "Want to read pick",
+      reason: "Club pick",
     }));
   } catch {
     return [];
   }
+}
+
+/** Pull distinct books by openLibraryWorkId, marking them used. */
+export function takeDistinctBooks<T extends { openLibraryWorkId: string }>(
+  books: T[],
+  used: Set<string>,
+  limit: number
+): T[] {
+  const out: T[] = [];
+  for (const book of books) {
+    const key = book.openLibraryWorkId;
+    if (!key || used.has(key)) continue;
+    used.add(key);
+    out.push(book);
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export async function getSuggestedBooks(userId?: string | null, limit = 8) {

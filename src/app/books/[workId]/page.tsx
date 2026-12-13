@@ -6,7 +6,8 @@ import { LogBookButtons } from "@/components/LogBookButtons";
 import { RatingForm } from "@/components/RatingForm";
 import { SuggestBookForm } from "@/components/SuggestBookForm";
 import { ensureBook, getBookRatingSummary } from "@/lib/books";
-import { genresFromBook, shortSummary } from "@/lib/genres";
+import { formatBlurb } from "@/lib/blurbs";
+import { genresFromBook } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 import { getSessionSafe } from "@/lib/session";
 import type { BookLogStatus } from "@/lib/types";
@@ -56,7 +57,7 @@ export default async function BookPage({ params }: Props) {
     commentCounts.map((c) => [c.chapterId, c._count._all])
   );
   const genres = genresFromBook(book);
-  const summary = shortSummary(book.description, 360);
+  const blurb = formatBlurb(book.description, 360);
 
   return (
     <div className="page-shell">
@@ -71,8 +72,13 @@ export default async function BookPage({ params }: Props) {
           <GenreTags genres={genres} />
           <h1>{book.title}</h1>
           <p className="authors">{book.authors}</p>
-          {summary ? (
-            <p className="book-summary">{summary}</p>
+          {blurb.text ? (
+            <p className="book-summary">
+              {blurb.languageLabel ? (
+                <span className="lang-badge">{blurb.languageLabel}</span>
+              ) : null}
+              {blurb.text}
+            </p>
           ) : (
             <p className="muted-note">
               Discussion only — no book text. Chapters are numbered for shared

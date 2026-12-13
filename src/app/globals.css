@@ -551,6 +551,26 @@ main {
   color: var(--ink-soft);
 }
 
+.lang-badge {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--game-frame);
+  background: color-mix(in srgb, var(--paper-deep) 70%, white);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  vertical-align: middle;
+  border-radius: 2px;
+}
+
+.book-summary .lang-badge {
+  margin-bottom: 0.15rem;
+}
+
 .values-section {
   background: color-mix(in srgb, var(--panel) 70%, transparent);
   border: 3px solid var(--game-frame);

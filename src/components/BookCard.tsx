@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { BookCover } from "@/components/BookCover";
 import { GenreTags } from "@/components/GenreTags";
-import {
-  categorizeSubjects,
-  parseSubjects,
-  shortSummary,
-} from "@/lib/genres";
+import { formatBlurb } from "@/lib/blurbs";
+import { categorizeSubjects, parseSubjects } from "@/lib/genres";
 
 type Props = {
   workId: string;
@@ -26,8 +23,8 @@ export function BookCard({
   subjects,
   blurb,
 }: Props) {
-  const genres = categorizeSubjects(parseSubjects(subjects));
-  const teaser = shortSummary(blurb, 110);
+  const genres = categorizeSubjects(parseSubjects(subjects), 2);
+  const { text: teaser, languageLabel } = formatBlurb(blurb, 110);
 
   return (
     <Link href={`/books/${workId}`} className="book-card">
@@ -35,10 +32,17 @@ export function BookCard({
         <BookCover title={title} coverUrl={coverUrl} size="lg" />
       </div>
       <div className="book-card-body">
-        <GenreTags genres={genres.slice(0, 2)} />
+        <GenreTags genres={genres} />
         <h3>{title}</h3>
         <p>{authors}</p>
-        {teaser ? <p className="book-card-blurb">{teaser}</p> : null}
+        {teaser ? (
+          <p className="book-card-blurb">
+            {languageLabel ? (
+              <span className="lang-badge">{languageLabel}</span>
+            ) : null}
+            {teaser}
+          </p>
+        ) : null}
         {meta ? <span className="book-row-meta">{meta}</span> : null}
       </div>
     </Link>
