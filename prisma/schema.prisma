@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  comments      Comment[]
+  bookLogs      BookLog[]
+  createdAt     DateTime  @default(now())
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Book {
+  id          String    @id @default(cuid())
+  openLibraryWorkId String @unique
+  title       String
+  authors     String
+  coverUrl    String?
+  subjects    String    @default("[]")
+  chapterCount Int      @default(20)
+  chapters    Chapter[]
+  bookLogs    BookLog[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Chapter {
+  id        String    @id @default(cuid())
+  bookId    String
+  index     Int
+  title     String
+  book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  bookLogs  BookLog[] @relation("CurrentChapter")
+
+  @@unique([bookId, index])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  body      String
+  chapterId String
+  userId    String
+  parentId  String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  chapter   Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+
+  @@index([chapterId, createdAt])
+  @@index([createdAt])
+}
+
+model BookLog {
+  id               String        @id @default(cuid())
+  userId           String
+  bookId           String
+  status           String        @default("WANT_TO_READ") // WANT_TO_READ | READING | FINISHED
+  currentChapterId String?
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book             Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  currentChapter   Chapter?      @relation("CurrentChapter", fields: [currentChapterId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, bookId])
+  @@index([userId, status])
+}

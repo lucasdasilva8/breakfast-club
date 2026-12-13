@@ -1,0 +1,80 @@
+import type { OpenLibraryDoc } from "@/lib/types";
+
+const OL = "https://openlibrary.org";
+
+export function workIdFromKey(key: string) {
+  return key.replace("/works/", "").replace(/^works\//, "");
+}
+
+export function coverUrlFromId(coverId?: number, size: "S" | "M" | "L" = "M") {
+  if (!coverId) return null;
+  return `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`;
+}
+
+export async function searchBooks(query: string, limit = 20) {
+  const url = new URL(`${OL}/search.json`);
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("fields", "key,title,author_name,cover_i,subject,number_of_pages_median");
+
+  const res = await fetch(url.toString(), {
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error("Open Library search failed");
+  const data = (await res.json()) as { docs: OpenLibraryDoc[] };
+  return data.docs.filter((d) => d.key?.includes("/works/"));
+}
+
+export async function fetchWork(workId: string) {
+  const res = await fetch(`${OL}/works/${workId}.json`, {
+    next: { revalidate: 86400 },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const authors: string[] = [];
+  if (Array.isArray(data.authors)) {
+    for (const a of data.authors.slice(0, 3)) {
+      const authorKey = a?.author?.key;
+      if (!authorKey) continue;
+      try {
+        const ar = await fetch(`${OL}${authorKey}.json`, { next: { revalidate: 86400 } });
+        if (ar.ok) {
+          const ad = await ar.json();
+          if (ad.name) authors.push(ad.name);
+        }
+      } catch {
+        /* ignore author fetch errors */
+      }
+    }
+  }
+
+  let coverUrl: string | null = null;
+  if (Array.isArray(data.covers) && data.covers[0]) {
+    coverUrl = coverUrlFromId(data.covers[0], "L");
+  }
+
+  const subjects = Array.isArray(data.subjects)
+    ? data.subjects.slice(0, 12).map((s: string | { name?: string }) =>
+        typeof s === "string" ? s : s.name || ""
+      )
+    : [];
+
+  const title =
+    typeof data.title === "string"
+      ? data.title
+      : data.title?.value || "Untitled";
+
+  return {
+    openLibraryWorkId: workId,
+    title,
+    authors: authors.length ? authors.join(", ") : "Unknown author",
+    coverUrl,
+    subjects: subjects.filter(Boolean),
+  };
+}
+
+export function estimateChapterCount(pages?: number) {
+  if (!pages || pages < 1) return 20;
+  const estimate = Math.round(pages / 12);
+  return Math.min(80, Math.max(8, estimate));
+}
