@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Unique club header + restored hero title — *(pending)*
+### Unique club header + restored hero title — `63adab9`
 - Header becomes a cafe marquee: wood rails, brand plaque with mini book spines, ticket-style nav
 - Restored fuller hero title / lede / support / points; removed Browse → Chapter → Friends chips
 
