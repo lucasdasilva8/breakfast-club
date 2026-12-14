@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Play Shelfle sign + wishlist + on cards
+- Tilted **Play Shelfle** sign above the Breakfast Club hero
+- Yellow **+** beside book titles to add Want to read in one tap
+
 ### Shelfle daily #1 systems: 7 prompts / 100 pts + climb API — `71e83a9`
 - Seven shared prompts per UTC day (Daily #1 starts 2026-12-14); perfect run = 100
 - Locked via `ShelfleDay` + `/api/shelfle/today` and `/api/shelfle/ensure`

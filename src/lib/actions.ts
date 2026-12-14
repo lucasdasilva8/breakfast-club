@@ -113,6 +113,54 @@ export async function upsertBookLog(formData: FormData): Promise<void> {
   revalidatePath("/");
 }
 
+/** One-tap wishlist from browse cards (ensures the book exists first). */
+export async function addToWishlist(workId: string): Promise<{
+  ok: boolean;
+  message?: string;
+  needsLogin?: boolean;
+}> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { ok: false, needsLogin: true, message: "Sign in to save books." };
+  }
+  if (!workId || workId.length < 3 || workId.length > 64) {
+    return { ok: false, message: "Bad book." };
+  }
+
+  const { ensureBook } = await import("@/lib/books");
+  const book = await ensureBook(workId);
+  if (!book) {
+    return { ok: false, message: "Couldn’t add that book." };
+  }
+
+  const existing = await prisma.bookLog.findUnique({
+    where: {
+      userId_bookId: { userId: session.user.id, bookId: book.id },
+    },
+    select: { status: true },
+  });
+
+  if (existing?.status === "WANT_TO_READ") {
+    return { ok: true, message: "Already on your wishlist." };
+  }
+  if (existing?.status === "READING" || existing?.status === "FINISHED") {
+    return { ok: true, message: "Already on your shelf." };
+  }
+
+  await prisma.bookLog.create({
+    data: {
+      userId: session.user.id,
+      bookId: book.id,
+      status: "WANT_TO_READ",
+    },
+  });
+
+  revalidatePath(`/books/${workId}`);
+  revalidatePath("/library");
+  revalidatePath("/");
+  return { ok: true, message: "Added to wishlist." };
+}
+
 export async function setCurrentChapter(formData: FormData): Promise<void> {
   const session = await auth();
   if (!session?.user?.id) return;

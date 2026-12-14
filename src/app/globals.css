@@ -428,6 +428,30 @@ main {
   margin: 0 0 0.85rem;
 }
 
+.hero-shelfle-sign {
+  display: inline-block;
+  margin: 0 0 0.55rem 0.15rem;
+  padding: 0.4rem 0.75rem 0.45rem;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--yellow-soft), var(--yellow));
+  border: 2px solid var(--wood);
+  box-shadow: 3px 3px 0 var(--wood);
+  transform: rotate(-6deg);
+  transform-origin: left center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-shelfle-sign:hover {
+  transform: rotate(-4deg) translateY(-2px);
+  box-shadow: 4px 5px 0 var(--wood);
+}
+
 .hero-brand {
   font-family: var(--font-display);
   font-size: clamp(3.1rem, 9vw, 5.2rem);
@@ -933,6 +957,8 @@ main {
   position: relative;
   display: grid;
   place-items: center;
+  text-decoration: none;
+  color: inherit;
   background:
     radial-gradient(ellipse at 30% 20%, rgba(255, 229, 102, 0.35), transparent 55%),
     linear-gradient(
@@ -943,6 +969,83 @@ main {
   aspect-ratio: 3 / 4;
   padding: 0.85rem 0.75rem;
   overflow: hidden;
+}
+
+.book-card-title-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  align-items: start;
+}
+
+.book-card-title-row h3 {
+  min-width: 0;
+}
+
+.book-card-title-row h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.book-card-title-row h3 a:hover {
+  color: var(--earth);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.wishlist-add-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.wishlist-add-btn {
+  appearance: none;
+  width: 1.85rem;
+  height: 1.85rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--wood);
+  background: color-mix(in srgb, var(--yellow) 55%, var(--panel));
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--wood) 70%, transparent);
+  padding: 0;
+}
+
+.wishlist-add-btn:hover:not(:disabled) {
+  background: var(--yellow-soft);
+  transform: translateY(-1px);
+}
+
+.wishlist-add-btn.saved {
+  background: color-mix(in srgb, var(--moss) 35%, var(--panel));
+  color: var(--moss-deep);
+}
+
+.wishlist-add-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.wishlist-add-hint {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 3;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.25rem 0.4rem;
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 2px;
+  pointer-events: none;
 }
 
 .book-card-cover .book-cover {

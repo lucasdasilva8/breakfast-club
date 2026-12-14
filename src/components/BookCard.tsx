@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookCover } from "@/components/BookCover";
 import { GenreTags } from "@/components/GenreTags";
 import { StarRating } from "@/components/StarRating";
+import { WishlistAddButton } from "@/components/WishlistAddButton";
 import { formatBlurb } from "@/lib/blurbs";
 import { categorizeSubjects, parseSubjects } from "@/lib/genres";
 
@@ -34,20 +35,26 @@ export function BookCard({
     typeof average === "number" &&
     typeof ratingCount === "number" &&
     ratingCount > 0;
+  const href = `/books/${workId}`;
 
   return (
-    <Link href={`/books/${workId}`} className="book-card">
-      <div className="book-card-cover">
+    <article className="book-card">
+      <Link href={href} className="book-card-cover">
         <BookCover title={title} coverUrl={coverUrl} size="lg" />
         {hasRating ? (
           <span className="book-card-stars-badge" aria-hidden>
             ★ {average!.toFixed(1)}
           </span>
         ) : null}
-      </div>
+      </Link>
       <div className="book-card-body">
         <GenreTags genres={genres} />
-        <h3>{title}</h3>
+        <div className="book-card-title-row">
+          <h3>
+            <Link href={href}>{title}</Link>
+          </h3>
+          <WishlistAddButton workId={workId} title={title} />
+        </div>
         <p>{authors}</p>
         <StarRating
           average={hasRating ? average! : 0}
@@ -64,6 +71,6 @@ export function BookCard({
         ) : null}
         {meta ? <span className="book-row-meta">{meta}</span> : null}
       </div>
-    </Link>
+    </article>
   );
 }

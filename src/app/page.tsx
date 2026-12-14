@@ -223,6 +223,9 @@ export default async function HomePage() {
     <>
       <section className="hero hero-split">
         <div className="hero-copy">
+          <Link href="/daily" className="hero-shelfle-sign">
+            Play Shelfle
+          </Link>
           <h1 className="hero-brand">Breakfast Club.</h1>
           <p className="hero-lede">Chapter notes with other readers.</p>
           <div className="cta-row">
