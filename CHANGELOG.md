@@ -7,6 +7,12 @@ To **backtrack** a change: find the commit under an entry, then
 
 ---
 
+## 2026-12-14
+
+### Club stars on shelves + Rare Shelf daily game — *(pending)*
+- Book cards show star ratings / averages so club opinion is obvious
+- New **Daily** tab: Rare Shelf — 5 prompts, rarer answers score higher, no login, burst effects + leaderboard
+
 ## 2026-12-13
 
 ### Soft top header + shorter hero slogan — `7ae1c0b`

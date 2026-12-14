@@ -293,3 +293,38 @@ model ForumComment {
 
   @@index([postId, createdAt])
 }
+
+/// Anonymous daily rarity game (no login). One play per playerKey per day.
+model DailyPlay {
+  id          String        @id @default(cuid())
+  /// YYYY-MM-DD (UTC)
+  date        String
+  playerKey   String
+  displayName String        @default("Reader")
+  totalScore  Int           @default(0)
+  finished    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  answers     DailyAnswer[]
+
+  @@unique([date, playerKey])
+  @@index([date, totalScore])
+}
+
+model DailyAnswer {
+  id           String    @id @default(cuid())
+  playId       String
+  promptIndex  Int
+  /// Normalized for rarity matching
+  answerNorm   String
+  answerRaw    String
+  /// Points awarded from rarity at submit time
+  points       Int       @default(0)
+  /// common | uncommon | rare | epic | legendary
+  tier         String    @default("common")
+  createdAt    DateTime  @default(now())
+  play         DailyPlay @relation(fields: [playId], references: [id], onDelete: Cascade)
+
+  @@unique([playId, promptIndex])
+  @@index([playId])
+}

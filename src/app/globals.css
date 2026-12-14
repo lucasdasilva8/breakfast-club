@@ -930,6 +930,7 @@ main {
 }
 
 .book-card-cover {
+  position: relative;
   display: grid;
   place-items: center;
   background:
@@ -2494,6 +2495,14 @@ main {
 
 .rating-score {
   font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1;
+  color: var(--yellow-deep);
+  letter-spacing: 0.04em;
+}
+
+.rating-score-num {
+  font-family: var(--font-display);
   font-size: 2rem;
   line-height: 1;
 }
@@ -3460,3 +3469,364 @@ main {
   text-underline-offset: 0.15em;
 }
 
+
+/* —— Star ratings on cards —— */
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0.35rem;
+  font-family: var(--font-ui);
+}
+
+.star-rating-glyphs {
+  display: inline-flex;
+  gap: 0.05rem;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--ink) 18%, var(--rule));
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.star-rating .star.on {
+  color: var(--yellow-deep);
+}
+
+.star-rating-meta {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.star-rating-meta strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.star-rating.empty .star-rating-glyphs {
+  opacity: 0.45;
+}
+
+.star-rating.sm .star-rating-glyphs {
+  font-size: 0.9rem;
+}
+
+.book-card-stars-badge {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  z-index: 2;
+  padding: 0.2rem 0.45rem;
+  border: 1.5px solid var(--wood);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 88%, white);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--yellow) 55%, var(--wood));
+}
+
+/* —— Rare Shelf daily game —— */
+.daily-shell {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.daily-hero {
+  margin-bottom: 1.25rem;
+}
+
+.daily-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: end;
+  margin: 1rem 0 0.85rem;
+}
+
+.daily-name-field {
+  display: grid;
+  gap: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex: 1;
+  min-width: 10rem;
+}
+
+.daily-name-field input,
+.daily-answer-label input {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid var(--wood);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cream) 80%, white);
+  color: var(--ink);
+}
+
+.daily-score-pill {
+  display: grid;
+  gap: 0.1rem;
+  text-align: center;
+  padding: 0.55rem 0.9rem;
+  border: 2px solid var(--wood);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yellow) 28%, var(--panel));
+  box-shadow: 2px 2px 0 var(--wood);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.daily-score-pill strong {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.daily-progress {
+  height: 0.45rem;
+  border: 1.5px solid var(--wood);
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cream) 70%, white);
+  margin-bottom: 0.55rem;
+}
+
+.daily-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--yellow-deep), var(--yellow-soft));
+  transition: width 0.35s ease;
+}
+
+.daily-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem 1.1rem 1.35rem;
+  border: 3px solid var(--wood);
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 229, 102, 0.35), transparent 50%),
+    var(--panel);
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--yellow) 50%, var(--wood));
+  margin-bottom: 1.25rem;
+  animation: daily-card-in 0.45s ease both;
+}
+
+@keyframes daily-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.daily-q-kicker {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--moss);
+}
+
+.daily-prompt {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3.5vw, 1.9rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.daily-answer-label {
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.daily-submit {
+  justify-self: start;
+}
+
+.daily-burst {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--wood);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yellow) 35%, var(--panel));
+  box-shadow: 4px 4px 0 var(--wood);
+  animation: daily-burst-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  overflow: hidden;
+}
+
+@keyframes daily-burst-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.daily-burst-tier {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.daily-burst-points {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-style: italic;
+}
+
+.daily-burst-spark {
+  margin-left: auto;
+  animation: daily-spark 0.8s ease infinite alternate;
+  color: var(--yellow-deep);
+  font-size: 1.4rem;
+}
+
+@keyframes daily-spark {
+  from {
+    transform: rotate(-8deg) scale(1);
+  }
+  to {
+    transform: rotate(10deg) scale(1.15);
+  }
+}
+
+.daily-burst.tier-legendary,
+.daily-recap .tier-legendary {
+  background: color-mix(in srgb, #f5c400 45%, var(--panel));
+}
+.daily-burst.tier-epic,
+.daily-recap .tier-epic {
+  background: color-mix(in srgb, #c47a2c 28%, var(--panel));
+}
+.daily-burst.tier-rare,
+.daily-recap .tier-rare {
+  background: color-mix(in srgb, var(--moss) 22%, var(--panel));
+}
+.daily-burst.tier-uncommon,
+.daily-recap .tier-uncommon {
+  background: color-mix(in srgb, var(--yellow) 18%, var(--panel));
+}
+
+.daily-final-score {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-ui);
+}
+
+.daily-final-score strong {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.daily-recap {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.daily-recap li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem;
+  border: 1.5px solid color-mix(in srgb, var(--wood) 45%, var(--rule));
+  border-radius: 3px;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+}
+
+.daily-recap.compact {
+  margin-bottom: 1rem;
+}
+
+.daily-recap em {
+  font-style: italic;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.daily-recap strong {
+  justify-self: start;
+  color: var(--earth);
+}
+
+.daily-board {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--wood) 25%, var(--rule));
+}
+
+.daily-board h2 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.daily-board-list {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.daily-board-list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid color-mix(in srgb, var(--wood) 35%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  font-family: var(--font-ui);
+}
+
+.daily-board-list li.you {
+  border-color: var(--wood);
+  background: color-mix(in srgb, var(--yellow) 22%, var(--panel));
+  box-shadow: 2px 2px 0 var(--yellow);
+}
+
+.daily-rank {
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.daily-board-name {
+  font-weight: 600;
+}

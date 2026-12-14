@@ -290,6 +290,28 @@ export async function getTopCommentedBooks(days = 7, limit = 12) {
   }
 }
 
+/** Batch club averages for shelves / cards. */
+export async function getRatingsForBookIds(bookIds: string[]) {
+  const ids = [...new Set(bookIds.filter(Boolean))];
+  if (!ids.length) return new Map<string, { average: number; count: number }>();
+  try {
+    const rows = await prisma.bookRating.groupBy({
+      by: ["bookId"],
+      where: { bookId: { in: ids } },
+      _avg: { stars: true },
+      _count: { _all: true },
+    });
+    return new Map(
+      rows.map((r) => [
+        r.bookId,
+        { average: r._avg.stars || 0, count: r._count._all },
+      ])
+    );
+  } catch {
+    return new Map<string, { average: number; count: number }>();
+  }
+}
+
 export async function getBookRatingSummary(bookId: string, userId?: string | null) {
   try {
     const [agg, mine] = await Promise.all([

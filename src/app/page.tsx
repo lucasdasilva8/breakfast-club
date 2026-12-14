@@ -10,6 +10,7 @@ import {
   getClubSuggestedBooks,
   getMarginNotePreview,
   getPopularBrowseBooks,
+  getRatingsForBookIds,
   getRecentlyAddedBooks,
   getSuggestedBooks,
   getTopCommentedBooks,
@@ -30,6 +31,8 @@ type ShelfBook = {
   subjects?: string | null;
   description?: string | null;
   meta?: string;
+  average?: number;
+  ratingCount?: number;
 };
 
 function Shelf({
@@ -50,6 +53,8 @@ function Shelf({
           subjects={book.subjects}
           blurb={book.description}
           meta={book.meta}
+          average={book.average}
+          ratingCount={book.ratingCount}
         />
       ))}
     </div>
@@ -184,6 +189,36 @@ export default async function HomePage() {
     8
   );
 
+  const ratingIds = [
+    ...browseRail,
+    ...topBooks,
+    ...clubActivity,
+    ...starterShelf,
+    ...personalSuggestions,
+    ...guestShelf,
+    ...signedInWantShelf,
+    ...newOnShelf,
+  ].map((b) => b.id);
+  const ratingMap = await getRatingsForBookIds(ratingIds);
+  function withStars<T extends { id: string }>(books: T[]) {
+    return books.map((book) => {
+      const rating = ratingMap.get(book.id);
+      return {
+        ...book,
+        average: rating?.average,
+        ratingCount: rating?.count,
+      };
+    });
+  }
+  const browseRailRated = withStars(browseRail);
+  const topBooksRated = withStars(topBooks);
+  const clubActivityRated = withStars(clubActivity);
+  const starterShelfRated = withStars(starterShelf);
+  const personalSuggestionsRated = withStars(personalSuggestions);
+  const guestShelfRated = withStars(guestShelf);
+  const signedInWantShelfRated = withStars(signedInWantShelf);
+  const newOnShelfRated = withStars(newOnShelf);
+
   return (
     <>
       <section className="hero hero-split">
@@ -225,7 +260,7 @@ export default async function HomePage() {
       </section>
 
       <div className="page-shell tight">
-        {browseRail.length ? (
+        {browseRailRated.length ? (
           <Reveal>
             <section className="section" id="browse-popular">
               <div className="section-head">
@@ -237,12 +272,12 @@ export default async function HomePage() {
                   Full shelf →
                 </Link>
               </div>
-              <BrowseRail books={browseRail} />
+              <BrowseRail books={browseRailRated} />
             </section>
           </Reveal>
         ) : null}
 
-        {topBooks.length ? (
+        {topBooksRated.length ? (
           <Reveal>
             <section className="section" id="this-week">
               <div className="section-head">
@@ -254,7 +289,7 @@ export default async function HomePage() {
                   Browse all →
                 </Link>
               </div>
-              <Shelf books={topBooks} />
+              <Shelf books={topBooksRated} />
             </section>
           </Reveal>
         ) : null}
@@ -300,7 +335,7 @@ export default async function HomePage() {
                   All suggestions →
                 </Link>
               </div>
-              <Shelf books={clubActivity} />
+              <Shelf books={clubActivityRated} />
             </section>
           </Reveal>
         ) : (
@@ -315,7 +350,7 @@ export default async function HomePage() {
                   Browse the shelf →
                 </Link>
               </div>
-              <Shelf books={starterShelf} />
+              <Shelf books={starterShelfRated} />
             </section>
           </Reveal>
         )}
@@ -332,7 +367,7 @@ export default async function HomePage() {
                   My library →
                 </Link>
               </div>
-              <Shelf books={personalSuggestions} />
+              <Shelf books={personalSuggestionsRated} />
             </section>
           </Reveal>
         ) : null}
@@ -349,7 +384,7 @@ export default async function HomePage() {
                   Search more →
                 </Link>
               </div>
-              <Shelf books={signedInWantShelf} />
+              <Shelf books={signedInWantShelfRated} />
             </section>
           </Reveal>
         ) : null}
@@ -366,7 +401,7 @@ export default async function HomePage() {
                   Join the club →
                 </Link>
               </div>
-              <Shelf books={guestShelf} />
+              <Shelf books={guestShelfRated} />
             </section>
           </Reveal>
         ) : null}
@@ -383,7 +418,7 @@ export default async function HomePage() {
                   Newest first →
                 </Link>
               </div>
-              <Shelf books={newOnShelf} />
+              <Shelf books={newOnShelfRated} />
             </section>
           </Reveal>
         ) : null}

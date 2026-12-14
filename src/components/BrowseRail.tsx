@@ -10,6 +10,8 @@ type RailBook = {
   subjects?: string | null;
   description?: string | null;
   meta?: string;
+  average?: number;
+  ratingCount?: number;
 };
 
 type Props = {
@@ -33,6 +35,8 @@ export function BrowseRail({ books, browseHref = "/search" }: Props) {
               subjects={book.subjects}
               blurb={book.description}
               meta={book.meta}
+              average={book.average}
+              ratingCount={book.ratingCount}
             />
           </div>
         ))}

@@ -197,10 +197,11 @@ export default async function SearchPage({ searchParams }: Props) {
               coverUrl={book.coverUrl}
               subjects={book.subjects}
               blurb={book.description}
+              average={book.average}
+              ratingCount={book.ratingCount}
               meta={
                 [
                   book.publishedYear ? String(book.publishedYear) : null,
-                  book.average ? `${book.average.toFixed(1)}★` : null,
                   book.commentCount
                     ? `${book.commentCount} note${book.commentCount === 1 ? "" : "s"}`
                     : null,

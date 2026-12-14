@@ -885,3 +885,155 @@ export async function cheerCurrentRead(formData: FormData): Promise<void> {
   revalidatePath(`/readers/${toUserId}`);
   revalidatePath("/me");
 }
+
+const PLAYER_KEY_RE = /^[a-zA-Z0-9_-]{8,80}$/;
+
+export async function loadDailyPlay(playerKey: string): Promise<{
+  answers: {
+    promptIndex: number;
+    answerRaw: string;
+    points: number;
+    tier: string;
+  }[];
+  totalScore: number;
+  finished: boolean;
+  displayName: string | null;
+}> {
+  if (!PLAYER_KEY_RE.test(playerKey)) {
+    return { answers: [], totalScore: 0, finished: false, displayName: null };
+  }
+  const { getPlayState, todayUtcDate } = await import("@/lib/daily-game");
+  const play = await getPlayState(todayUtcDate(), playerKey);
+  if (!play) {
+    return { answers: [], totalScore: 0, finished: false, displayName: null };
+  }
+  return {
+    answers: play.answers.map((a) => ({
+      promptIndex: a.promptIndex,
+      answerRaw: a.answerRaw,
+      points: a.points,
+      tier: a.tier,
+    })),
+    totalScore: play.totalScore,
+    finished: play.finished,
+    displayName: play.displayName,
+  };
+}
+
+export async function submitDailyAnswer(formData: FormData): Promise<{
+  ok: boolean;
+  message?: string;
+  points?: number;
+  tier?: string;
+  tierLabel?: string;
+  totalScore?: number;
+  finished?: boolean;
+  promptIndex?: number;
+}> {
+  const playerKey = formData.get("playerKey")?.toString() || "";
+  const displayName = sanitizeUserText(
+    formData.get("displayName")?.toString() || "Reader",
+    24
+  ) || "Reader";
+  const promptIndex = Number(formData.get("promptIndex"));
+  const answerRaw = sanitizeUserText(formData.get("answer")?.toString() || "", 80);
+
+  if (!PLAYER_KEY_RE.test(playerKey)) {
+    return { ok: false, message: "Missing player key — refresh and try again." };
+  }
+  if (
+    !Number.isInteger(promptIndex) ||
+    promptIndex < 0 ||
+    promptIndex >= 5
+  ) {
+    return { ok: false, message: "Bad question." };
+  }
+  if (!answerRaw || answerRaw.length < 2) {
+    return { ok: false, message: "Give a little more than that." };
+  }
+
+  const { normalizeAnswer, promptsForDate, scoreAnswer, todayUtcDate, tierLabel } =
+    await import("@/lib/daily-game");
+  const date = todayUtcDate();
+  const prompts = promptsForDate(date);
+  if (!prompts[promptIndex]) {
+    return { ok: false, message: "That prompt isn’t available today." };
+  }
+
+  const answerNorm = normalizeAnswer(answerRaw);
+  if (answerNorm.length < 2) {
+    return { ok: false, message: "Try a clearer answer." };
+  }
+
+  let play = await prisma.dailyPlay.findUnique({
+    where: { date_playerKey: { date, playerKey } },
+    include: { answers: true },
+  });
+
+  if (play?.finished) {
+    return { ok: false, message: "You already finished today’s five." };
+  }
+
+  if (play?.answers.some((a) => a.promptIndex === promptIndex)) {
+    return { ok: false, message: "You already answered this one." };
+  }
+
+  // Must answer in order
+  const answered = new Set(play?.answers.map((a) => a.promptIndex) || []);
+  if (promptIndex !== answered.size) {
+    return { ok: false, message: "Answer the current question first." };
+  }
+
+  if (!play) {
+    play = await prisma.dailyPlay.create({
+      data: { date, playerKey, displayName },
+      include: { answers: true },
+    });
+  } else if (displayName && displayName !== play.displayName) {
+    play = await prisma.dailyPlay.update({
+      where: { id: play.id },
+      data: { displayName },
+      include: { answers: true },
+    });
+  }
+
+  const scored = await scoreAnswer({
+    date,
+    promptIndex,
+    answerNorm,
+    excludePlayId: play.id,
+  });
+
+  await prisma.dailyAnswer.create({
+    data: {
+      playId: play.id,
+      promptIndex,
+      answerNorm,
+      answerRaw,
+      points: scored.points,
+      tier: scored.tier,
+    },
+  });
+
+  const nextCount = (play.answers.length || 0) + 1;
+  const finished = nextCount >= 5;
+  const updated = await prisma.dailyPlay.update({
+    where: { id: play.id },
+    data: {
+      totalScore: { increment: scored.points },
+      finished,
+      displayName,
+    },
+  });
+
+  revalidatePath("/daily");
+  return {
+    ok: true,
+    points: scored.points,
+    tier: scored.tier,
+    tierLabel: tierLabel(scored.tier),
+    totalScore: updated.totalScore,
+    finished,
+    promptIndex,
+  };
+}

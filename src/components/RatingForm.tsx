@@ -69,7 +69,10 @@ export function RatingForm({
     <div className={`rating-block beli${justRated ? " rated-pop" : ""}`}>
       <div className="rating-beli-top">
         <div className="rating-summary">
-          <span className="rating-score">
+          <span className="rating-score" aria-hidden>
+            {count ? "★".repeat(Math.max(1, Math.round(average))) : "☆"}
+          </span>
+          <span className="rating-score-num">
             {count ? average.toFixed(1) : "—"}
           </span>
           <span className="rating-meta">

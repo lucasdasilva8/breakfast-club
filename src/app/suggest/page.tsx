@@ -86,6 +86,8 @@ export default async function SuggestPage() {
                 coverUrl={book.coverUrl}
                 subjects={book.subjects}
                 blurb={book.description}
+                average={book.average}
+                ratingCount={book.ratingCount}
                 meta={book.reason}
               />
             ))}

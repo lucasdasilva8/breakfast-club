@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookCover } from "@/components/BookCover";
 import { GenreTags } from "@/components/GenreTags";
+import { StarRating } from "@/components/StarRating";
 import { formatBlurb } from "@/lib/blurbs";
 import { categorizeSubjects, parseSubjects } from "@/lib/genres";
 
@@ -12,6 +13,8 @@ type Props = {
   meta?: string;
   subjects?: string | string[] | null;
   blurb?: string | null;
+  average?: number | null;
+  ratingCount?: number | null;
 };
 
 export function BookCard({
@@ -22,19 +25,35 @@ export function BookCard({
   meta,
   subjects,
   blurb,
+  average,
+  ratingCount,
 }: Props) {
   const genres = categorizeSubjects(parseSubjects(subjects), 2);
   const { text: teaser, languageLabel } = formatBlurb(blurb, 110);
+  const hasRating =
+    typeof average === "number" &&
+    typeof ratingCount === "number" &&
+    ratingCount > 0;
 
   return (
     <Link href={`/books/${workId}`} className="book-card">
       <div className="book-card-cover">
         <BookCover title={title} coverUrl={coverUrl} size="lg" />
+        {hasRating ? (
+          <span className="book-card-stars-badge" aria-hidden>
+            ★ {average!.toFixed(1)}
+          </span>
+        ) : null}
       </div>
       <div className="book-card-body">
         <GenreTags genres={genres} />
         <h3>{title}</h3>
         <p>{authors}</p>
+        <StarRating
+          average={hasRating ? average! : 0}
+          count={hasRating ? ratingCount! : 0}
+          size="sm"
+        />
         {teaser ? (
           <p className="book-card-blurb">
             {languageLabel ? (
