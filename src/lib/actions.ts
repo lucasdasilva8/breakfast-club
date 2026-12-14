@@ -702,7 +702,15 @@ export async function updateReaderProfile(formData: FormData): Promise<void> {
       where: { openLibraryWorkId: favoriteWorkId },
       select: { id: true },
     });
-    if (book) favoriteBookId = book.id;
+    if (book) {
+      const onShelf = await prisma.bookLog.findUnique({
+        where: {
+          userId_bookId: { userId: session.user.id, bookId: book.id },
+        },
+        select: { id: true },
+      });
+      if (onShelf) favoriteBookId = book.id;
+    }
   }
 
   await prisma.user.update({

@@ -207,14 +207,13 @@ a:hover {
 }
 
 .brand-lockup {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
   text-decoration: none;
   color: inherit;
   position: relative;
   z-index: 1;
-  padding: 0.35rem 0.55rem 0.35rem 0.4rem;
+  padding: 0.45rem 0.75rem;
   border: 2px solid var(--wood);
   background:
     linear-gradient(
@@ -227,57 +226,15 @@ a:hover {
     inset 0 0 0 1px color-mix(in srgb, var(--yellow-soft) 55%, transparent);
   border-radius: 3px;
   flex-shrink: 0;
-  max-width: min(100%, 18rem);
 }
 
-.brand-spines {
-  display: grid;
-  grid-auto-flow: column;
-  gap: 0.18rem;
-  align-items: end;
-  height: 2.35rem;
-}
-
-.brand-spines span {
-  display: block;
-  width: 0.42rem;
-  border-radius: 1px 1px 0 0;
-  border: 1px solid color-mix(in srgb, var(--wood) 55%, transparent);
-  box-shadow: 1px 1px 0 color-mix(in srgb, var(--ink) 12%, transparent);
-}
-
-.brand-spines span:nth-child(1) {
-  height: 1.55rem;
-  background: color-mix(in srgb, var(--leather) 70%, var(--wood));
-}
-.brand-spines span:nth-child(2) {
-  height: 2.15rem;
-  background: color-mix(in srgb, var(--moss) 55%, var(--wood-light));
-}
-.brand-spines span:nth-child(3) {
-  height: 1.85rem;
-  background: color-mix(in srgb, var(--amber) 65%, var(--yellow-deep));
-}
-
-.brand-lockup-text {
-  display: grid;
-  gap: 0.12rem;
-  min-width: 0;
-}
-
-.brand-kicker {
-  font-family: var(--font-ui);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--moss);
+.brand-lockup-simple .brand-mark {
   line-height: 1;
 }
 
 .brand-mark {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 4.2vw, 1.75rem);
+  font-size: clamp(1.4rem, 4.2vw, 1.8rem);
   font-weight: 400;
   font-style: italic;
   color: var(--ink);
@@ -3338,18 +3295,161 @@ main {
   font-size: 0.9rem;
 }
 
+.profile-page .me-hero {
+  align-items: stretch;
+}
+
+.me-hero-copy .cta-row {
+  margin-top: 1rem;
+}
+
+.me-caption-preview {
+  margin-top: 0.35rem;
+}
+
+.me-stat-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  align-content: start;
+}
+
+.me-stat {
+  display: grid;
+  gap: 0.15rem;
+  text-align: center;
+  padding: 0.7rem 0.4rem;
+  border: 2px solid var(--wood);
+  background: color-mix(in srgb, var(--panel) 90%, white);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--yellow) 55%, var(--wood));
+}
+
+.me-stat-value {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.me-stat-label {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+}
+
+.profile-layout {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1.15fr) minmax(15rem, 0.85fr);
+    align-items: start;
+  }
+}
+
+.profile-side {
+  display: grid;
+  gap: 1rem;
+}
+
 .profile-edit-panel {
-  padding: 1.15rem 1rem;
+  padding: 1.25rem 1.1rem 1.35rem;
   border: 2px solid var(--wood);
   background: color-mix(in srgb, var(--yellow) 10%, var(--panel));
   border-radius: 4px;
   box-shadow: 3px 3px 0 var(--moss-bright);
 }
 
+.profile-edit-panel h2 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
 .profile-edit-form {
   display: grid;
   gap: 0.85rem;
-  max-width: 28rem;
+  max-width: 32rem;
+}
+
+.profile-fav-preview {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 2px solid var(--wood);
+  background: color-mix(in srgb, var(--panel) 88%, white);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--amber) 40%, var(--yellow));
+}
+
+.profile-fav-preview strong {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1rem;
+}
+
+.profile-fav-preview span {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 0.15rem;
+}
+
+.profile-char-hint {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.profile-reading-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+.profile-reading-row strong {
+  display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.profile-reading-row span,
+.profile-reading-row em {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-style: normal;
+  margin-top: 0.15rem;
+}
+
+.profile-side .section-head {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.profile-side .section-head h2 {
+  margin: 0;
 }
 
 .profile-clear-fav {

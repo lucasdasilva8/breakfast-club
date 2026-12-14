@@ -15,17 +15,9 @@ export async function SiteHeader() {
     <header className="site-header">
       <div className="site-header-rail" aria-hidden />
       <div className="site-header-inner">
-        <Link href="/" className="brand-lockup">
-          <span className="brand-spines" aria-hidden>
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className="brand-lockup-text">
-            <span className="brand-kicker">Morning reading circle</span>
-            <span className="brand-mark">
-              Breakfast <span className="brand-accent">Club</span>
-            </span>
+        <Link href="/" className="brand-lockup brand-lockup-simple">
+          <span className="brand-mark">
+            Breakfast <span className="brand-accent">Club</span>
           </span>
         </Link>
         <MobileNav
