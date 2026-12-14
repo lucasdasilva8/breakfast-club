@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Cozier bookworm / cafe look — *(this deploy)*
+### Cozier bookworm / cafe look — `b6024a8`
 - Kept sunshine yellow; added library wood, amber, and leather accents
 - Stronger paper grain + light linen texture; warmer window-light background
 - Wood shelf rails under book grids and the browse rail
