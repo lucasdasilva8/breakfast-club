@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle handmade pixel shelf + café UI
+### Shelfle handmade pixel shelf + café UI — `afb3ff2`
 - Replaces watermarked stock art with a procedural multi-row pixel bookshelf
 - Restores coffee-shop dark wood / cream / amber answering UI (no blue dive chrome)
 - Spine still pulls out with rarity glow; climb + 25s timer kept
