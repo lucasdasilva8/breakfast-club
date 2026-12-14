@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle bigger ladder climber
+### Shelfle bigger ladder climber — `c6aa3d3`
 - Larger side ladder + climber; limbs alternate in a rung-step climb
 
 ### Shelfle scoring, autocorrect, climber + smoother motion — `a9f4b91`
