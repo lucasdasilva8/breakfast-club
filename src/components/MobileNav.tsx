@@ -11,12 +11,12 @@ type Props = {
 };
 
 const LINKS = [
-  { href: "/search", label: "Browse" },
-  { href: "/forums", label: "Chapters" },
-  { href: "/library", label: "Library" },
-  { href: "/friends", label: "Friends" },
-  { href: "/suggest", label: "Suggest" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/search", label: "Browse", icon: "⌕" },
+  { href: "/forums", label: "Chapters", icon: "¶" },
+  { href: "/library", label: "Library", icon: "☰" },
+  { href: "/friends", label: "Friends", icon: "⚘" },
+  { href: "/suggest", label: "Suggest", icon: "✎" },
+  { href: "/#how-it-works", label: "How it works", icon: "?" },
 ] as const;
 
 export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
@@ -44,24 +44,61 @@ export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
     <>
       <nav className="site-nav site-nav-desktop" aria-label="Main">
         {LINKS.map((link) => (
-          <Link key={link.href} href={link.href}>
-            {link.label}
+          <Link
+            key={link.href}
+            href={link.href}
+            className="nav-icon-link"
+            data-tip={link.label}
+            title={link.label}
+            aria-label={link.label}
+          >
+            <span className="nav-icon" aria-hidden>
+              {link.icon}
+            </span>
+            <span className="nav-label">{link.label}</span>
           </Link>
         ))}
         {signedIn ? (
           <>
-            <Link href="/me" className="nav-cta">
-              {displayName || "Profile"}
+            <Link
+              href="/me"
+              className="nav-cta nav-icon-link"
+              data-tip={displayName ? `Profile · ${displayName}` : "Profile"}
+              title={displayName ? `Profile · ${displayName}` : "Profile"}
+              aria-label="Profile"
+            >
+              <span className="nav-icon" aria-hidden>
+                ◉
+              </span>
+              <span className="nav-label">{displayName || "Profile"}</span>
             </Link>
             <form action={signOutAction}>
-              <button type="submit" className="nav-button">
-                Sign out
+              <button
+                type="submit"
+                className="nav-button nav-icon-link"
+                data-tip="Sign out"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <span className="nav-icon" aria-hidden>
+                  ⎋
+                </span>
+                <span className="nav-label">Sign out</span>
               </button>
             </form>
           </>
         ) : (
-          <Link href="/login" className="btn-primary btn-compact">
-            Join →
+          <Link
+            href="/login"
+            className="btn-primary btn-compact nav-icon-link"
+            data-tip="Join the club"
+            title="Join the club"
+            aria-label="Join the club"
+          >
+            <span className="nav-icon" aria-hidden>
+              →
+            </span>
+            <span className="nav-label">Join</span>
           </Link>
         )}
       </nav>
@@ -87,13 +124,23 @@ export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
       >
         <nav className="mobile-nav-links" aria-label="Mobile">
           {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setOpen(false)}
+            >
+              <span className="mobile-nav-icon" aria-hidden>
+                {link.icon}
+              </span>
               {link.label}
             </Link>
           ))}
           {signedIn ? (
             <>
               <Link href="/me" onClick={() => setOpen(false)}>
+                <span className="mobile-nav-icon" aria-hidden>
+                  ◉
+                </span>
                 {displayName || "Profile"}
               </Link>
               <form action={signOutAction}>

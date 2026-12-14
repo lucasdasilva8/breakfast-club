@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
+### Right-side full-height symbol nav — *(pending)*
+- Desktop rail moves to the right and spans the full window height
+- Nav items (and logo) are symbols; hover/focus shows what they do
+
 ### Fix tap-to-rate + desktop side oval nav — `7c7693a`
 - Rating saves more reliably (errors surface, bigger touch targets)
 - Desktop header becomes a tall translucent oval docked to the left
