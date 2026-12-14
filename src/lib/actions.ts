@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { sanitizeUserText } from "@/lib/security";
 import type { BookLogStatus } from "@/lib/types";
 
-const ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const ID_RE = /^[a-zA-Z0-9_-]{6,128}$/;
 
 function validId(value: string | null | undefined): value is string {
   return !!value && ID_RE.test(value);
@@ -314,33 +314,46 @@ export async function createForumPost(formData: FormData): Promise<void> {
   }
 }
 
-export async function rateBook(formData: FormData): Promise<void> {
+export async function rateBook(
+  formData: FormData
+): Promise<{ ok: boolean; message?: string }> {
   const session = await auth();
-  if (!session?.user?.id) return;
+  if (!session?.user?.id) {
+    return { ok: false, message: "Sign in to rate." };
+  }
 
   const bookId = formData.get("bookId")?.toString();
   const workId = formData.get("workId")?.toString();
   const stars = Number(formData.get("stars"));
 
   if (!validId(bookId) || !Number.isInteger(stars) || stars < 1 || stars > 5) {
-    return;
+    return { ok: false, message: "Couldn’t save that rating." };
   }
 
-  await prisma.bookRating.upsert({
-    where: {
-      userId_bookId: { userId: session.user.id, bookId },
-    },
-    create: {
-      userId: session.user.id,
-      bookId,
-      stars,
-    },
-    update: { stars },
-  });
+  try {
+    await prisma.bookRating.upsert({
+      where: {
+        userId_bookId: { userId: session.user.id, bookId },
+      },
+      create: {
+        userId: session.user.id,
+        bookId,
+        stars,
+      },
+      update: { stars },
+    });
+  } catch {
+    return {
+      ok: false,
+      message: "Rating didn’t save — try again in a moment.",
+    };
+  }
 
   if (workId) revalidatePath(`/books/${workId}`);
   revalidatePath("/");
   revalidatePath("/suggest");
+  revalidatePath("/me");
+  return { ok: true };
 }
 
 export async function suggestBook(formData: FormData): Promise<void> {

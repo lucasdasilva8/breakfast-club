@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { rateBook } from "@/lib/actions";
 
 const LABELS = ["", "Meh", "Fine", "Good", "Great", "Obsessed"] as const;
@@ -28,11 +29,17 @@ export function RatingForm({
   const [hover, setHover] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(mine);
   const [justRated, setJustRated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const preview = hover ?? selected ?? 0;
+  const lastTap = useRef(0);
 
   function pick(stars: number) {
     if (!signedIn || pending) return;
+    const now = Date.now();
+    if (now - lastTap.current < 350) return;
+    lastTap.current = now;
+    setError(null);
     setSelected(stars);
     setJustRated(true);
     const fd = new FormData();
@@ -40,9 +47,21 @@ export function RatingForm({
     fd.set("workId", workId);
     fd.set("stars", String(stars));
     startTransition(async () => {
-      await rateBook(fd);
-      router.refresh();
-      window.setTimeout(() => setJustRated(false), 1200);
+      try {
+        const result = await rateBook(fd);
+        if (!result?.ok) {
+          setSelected(mine);
+          setJustRated(false);
+          setError(result?.message || "Couldn’t save that rating.");
+          return;
+        }
+        router.refresh();
+        window.setTimeout(() => setJustRated(false), 1200);
+      } catch {
+        setSelected(mine);
+        setJustRated(false);
+        setError("Couldn’t save that rating.");
+      }
     });
   }
 
@@ -77,14 +96,19 @@ export function RatingForm({
             <button
               key={stars}
               type="button"
-              className={
-                preview >= stars ? "star-btn active" : "star-btn"
-              }
+              className={preview >= stars ? "star-btn active" : "star-btn"}
               aria-label={`${stars} — ${LABELS[stars]}`}
+              aria-pressed={selected === stars}
               disabled={pending}
               onMouseEnter={() => setHover(stars)}
               onFocus={() => setHover(stars)}
               onClick={() => pick(stars)}
+              onPointerUp={(e) => {
+                // Touch / pen: click can be flaky on some browsers
+                if (e.pointerType === "touch" || e.pointerType === "pen") {
+                  pick(stars);
+                }
+              }}
             >
               ★
             </button>
@@ -92,14 +116,19 @@ export function RatingForm({
         </div>
       ) : (
         <p className="muted-note">
-          <a href={`/login?callbackUrl=/books/${workId}`}>Sign in</a> to rate in
-          one tap.
+          <Link href={`/login?callbackUrl=/books/${workId}`}>Sign in</Link> to
+          rate in one tap.
         </p>
       )}
 
       {justRated && selected ? (
         <p className="rating-thanks" aria-live="polite">
           Saved · {LABELS[selected]}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="rating-error" role="alert">
+          {error}
         </p>
       ) : null}
     </div>
