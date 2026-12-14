@@ -18,10 +18,8 @@ import {
   climbIntensity,
   metersForTier,
   scorePercentile,
-  tierLabel,
   type CatalogTierGroup,
   type DailyPrompt,
-  type RarityTier,
 } from "@/lib/daily-game";
 import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
@@ -680,49 +678,6 @@ export function DailyGame({
                 <p className="shelfle-results-pct">
                   BETTER THAN {fieldStats.pct.beatPct}% OF TODAY’S PLAYERS
                 </p>
-
-                <div className="shelfle-climb-log">
-                  <div className="shelfle-climb-log-head">
-                    <span>CLIMB LOG</span>
-                    <span>HIGHER = RARER</span>
-                  </div>
-                  <div className="shelfle-climb-log-body">
-                    <div className="shelfle-climb-scale" aria-hidden>
-                      {[100, 75, 50, 25, 0].map((m) => (
-                        <span key={m}>{m}</span>
-                      ))}
-                    </div>
-                    <div className="shelfle-climb-tracks">
-                      {prompts.map((p) => {
-                        const a = answers.find((x) => x.promptIndex === p.index);
-                        const pts = a ? a.points : 0;
-                        const tier = (a?.tier || "miss") as RarityTier | "miss";
-                        const maxPts = MAX_ANSWER_POINTS;
-                        const h = Math.max(0, Math.min(100, (pts / maxPts) * 100));
-                        return (
-                          <div key={p.index} className="shelfle-climb-track">
-                            <div className="shelfle-climb-rail">
-                              <span
-                                className={`shelfle-climb-mark tier-${tier}`}
-                                style={{ bottom: `${h}%` }}
-                                title={
-                                  a
-                                    ? `${a.answerRaw} · ${tierLabel(tier)} · +${pts}`
-                                    : "—"
-                                }
-                              />
-                              <span
-                                className={`shelfle-climb-line tier-${tier}`}
-                                style={{ height: `${h}%` }}
-                              />
-                            </div>
-                            <span className="shelfle-climb-num">{p.index + 1}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
 
                 <button
                   type="button"
