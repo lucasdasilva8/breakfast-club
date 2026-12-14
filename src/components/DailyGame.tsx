@@ -11,6 +11,7 @@ import {
 } from "react";
 import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
 import type { CatalogTierGroup, DailyPrompt } from "@/lib/daily-game";
+import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
 type PriorAnswer = {
   promptIndex: number;
@@ -96,6 +97,8 @@ type Reveal = {
   matched: boolean;
   originX: number;
   originY: number;
+  pullRow: number;
+  pullIndex: number;
 };
 
 export function DailyGame({
@@ -168,7 +171,6 @@ export function DailyGame({
   const height = useMemo(() => heightFromAnswers(answers), [answers]);
   const maxHeight = prompts.length * 10;
   const climbPct = Math.min(100, (height / Math.max(1, maxHeight)) * 100);
-  const bgShift = Math.min(55, climbPct * 0.55);
 
   const submitAnswer = useCallback(
     (raw: string, timedOut = false) => {
@@ -193,8 +195,9 @@ export function DailyGame({
       fd.set("promptIndex", String(current.index));
       fd.set("answer", text);
 
-      const originX = 18 + Math.random() * 64;
-      const originY = 22 + Math.random() * 48;
+      const pull = pickPullTarget(
+        (current.index + 1) * 9973 + text.length * 131 + Date.now() % 97
+      );
 
       startTransition(async () => {
         const result = await submitDailyAnswer(fd);
@@ -225,8 +228,10 @@ export function DailyGame({
           points: result.points || 0,
           title,
           matched,
-          originX,
-          originY,
+          originX: pull.x,
+          originY: pull.y,
+          pullRow: pull.row,
+          pullIndex: pull.index,
         });
         setDraft("");
         try {
@@ -296,23 +301,14 @@ export function DailyGame({
 
   return (
     <div className={`shelfle-stage phase-${phase}`}>
-      <div
-        className="shelfle-bg"
-        aria-hidden
-        style={{
-          transform: `translate3d(0, -${bgShift}%, 0) scale(1.12)`,
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/shelfle/bookshelf.png"
-          alt=""
-          className="shelfle-bg-img"
-          draggable={false}
-        />
-        <div className="shelfle-bg-shade" />
-      </div>
+      <PixelBookshelf
+        climbPct={climbPct}
+        pullRow={reveal?.pullRow ?? null}
+        pullIndex={reveal?.pullIndex ?? null}
+        pullTier={reveal?.tier ?? null}
+      />
       <div className="shelfle-scanlines" aria-hidden />
+      <div className="shelfle-cafe-wash" aria-hidden />
 
       {reveal ? (
         <div className="shelfle-reveal" role="dialog" aria-modal="true">
@@ -324,12 +320,10 @@ export function DailyGame({
           />
           <div
             className={`shelfle-pull-book tier-${reveal.tier}`}
-            style={
-              {
-                ["--pull-x" as string]: reveal.originX,
-                ["--pull-y" as string]: reveal.originY,
-              }
-            }
+            style={{
+              ["--pull-x" as string]: reveal.originX,
+              ["--pull-y" as string]: reveal.originY,
+            }}
           >
             <div className="shelfle-pull-glow" />
             <div className="shelfle-pull-spine" aria-hidden />

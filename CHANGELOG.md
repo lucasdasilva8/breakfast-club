@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle handmade pixel shelf + café UI
+- Replaces watermarked stock art with a procedural multi-row pixel bookshelf
+- Restores coffee-shop dark wood / cream / amber answering UI (no blue dive chrome)
+- Spine still pulls out with rarity glow; climb + 25s timer kept
+
 ### Shelfle Krillion-style climb + timer — `a70707b`
 - Pixel bookshelf photo background that climbs higher with rarer pulls
 - Book literally emerges from the shelf with rarity glow; 25s timer; Enter submits

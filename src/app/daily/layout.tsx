@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Press_Start_2P } from "next/font/google";
+import "../shelfle.css";
 
 const pixel = Press_Start_2P({
   weight: "400",
