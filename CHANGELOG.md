@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle results: drop climb log
+### Shelfle results: drop climb log — `a5ffb79`
 - Keeps the bell curve / YOU / percentile results; removes the climb log block
 
 ### Shelfle Krillion-style results curve — `8363479`
