@@ -10,6 +10,11 @@ services:
       POSTGRES_DB: leaf_and_margin
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaf -d leaf_and_margin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   pgdata:
