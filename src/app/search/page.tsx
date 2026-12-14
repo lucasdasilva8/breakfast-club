@@ -19,27 +19,29 @@ type Props = {
 };
 
 export const metadata = {
-  title: "Search",
+  title: "Browse",
 };
 
 const SORTS: { value: CatalogSort; label: string }[] = [
+  { value: "popularity", label: "Popular to browse" },
   { value: "title", label: "A–Z title" },
   { value: "rating", label: "Club rating" },
-  { value: "popularity", label: "Popularity" },
   { value: "year", label: "Year published" },
   { value: "newest", label: "Newest added" },
 ];
 
-function parseSort(raw?: string): CatalogSort {
+function parseSort(raw: string | undefined, hasQuery: boolean): CatalogSort {
   const allowed = SORTS.map((s) => s.value);
-  return allowed.includes(raw as CatalogSort) ? (raw as CatalogSort) : "title";
+  if (raw && allowed.includes(raw as CatalogSort)) return raw as CatalogSort;
+  // Landing on Browse with no search → popular shelf first.
+  return hasQuery ? "title" : "popularity";
 }
 
 export default async function SearchPage({ searchParams }: Props) {
   const params = await searchParams;
   const query = params.q?.trim() || "";
   const category = params.category?.trim() || "";
-  const sort = parseSort(params.sort);
+  const sort = parseSort(params.sort, Boolean(query));
   const wantRemote = params.source === "web" && Boolean(query);
 
   const catalog = await browseCatalog({
@@ -55,18 +57,39 @@ export default async function SearchPage({ searchParams }: Props) {
       : [];
 
   const showingRemote = wantRemote && remote.length > 0;
+  const browsing =
+    !query && !category && (sort === "popularity" || !params.sort);
 
   return (
     <div className="page-shell">
-      <h1 className="page-title">Search books</h1>
+      <h1 className="page-title">Browse books</h1>
       <p className="section-intro">
-        Browse the club shelf A–Z, filter by vibe, or search Open Library for
-        something new.
+        Scroll the popular shelf, peek at blurbs and genres, then open a title
+        to read about it and join the chapter talk. Search when you want
+        something specific.
       </p>
+
+      <div className="browse-chips" aria-label="Quick categories">
+        <Link
+          href="/search?sort=popularity"
+          className={`browse-chip${browsing ? " active" : ""}`}
+        >
+          Popular
+        </Link>
+        {CLUB_CATEGORIES.slice(0, 8).map((c) => (
+          <Link
+            key={c}
+            href={`/search?category=${encodeURIComponent(c)}&sort=popularity`}
+            className={`browse-chip${category === c ? " active" : ""}`}
+          >
+            {c}
+          </Link>
+        ))}
+      </div>
 
       <form className="catalog-filters" action="/search" method="get">
         <label className="catalog-search">
-          <span>Search</span>
+          <span>Search the shelf</span>
           <input
             type="search"
             name="q"
@@ -120,21 +143,23 @@ export default async function SearchPage({ searchParams }: Props) {
         <p className="muted-note">
           {showingRemote
             ? `${remote.length} Open Library result${remote.length === 1 ? "" : "s"} for “${query}”`
-            : `${catalog.length} club title${catalog.length === 1 ? "" : "s"}${
-                category ? ` in ${category}` : ""
-              }${query ? ` matching “${query}”` : ""} · sorted by ${
-                SORTS.find((s) => s.value === sort)?.label || "title"
-              }`}
+            : browsing
+              ? `${catalog.length} popular titles to scroll · tap any cover to read more`
+              : `${catalog.length} club title${catalog.length === 1 ? "" : "s"}${
+                  category ? ` in ${category}` : ""
+                }${query ? ` matching “${query}”` : ""} · sorted by ${
+                  SORTS.find((s) => s.value === sort)?.label || "popularity"
+                }`}
         </p>
-        {(query || category || sort !== "title") && (
+        {(query || category || (params.sort && params.sort !== "popularity")) && (
           <Link href="/search" className="text-button">
-            Clear filters
+            Back to popular
           </Link>
         )}
       </div>
 
       {showingRemote ? (
-        <div className="cover-grid">
+        <div className="cover-grid browse-grid">
           {remote.map((doc) => {
             const workId = workIdFromKey(doc.key);
             return (
@@ -162,7 +187,7 @@ export default async function SearchPage({ searchParams }: Props) {
           })}
         </div>
       ) : catalog.length ? (
-        <div className="cover-grid">
+        <div className="cover-grid browse-grid">
           {catalog.map((book) => (
             <BookCard
               key={book.id}
@@ -175,15 +200,13 @@ export default async function SearchPage({ searchParams }: Props) {
               meta={
                 [
                   book.publishedYear ? String(book.publishedYear) : null,
-                  book.average
-                    ? `${book.average.toFixed(1)}★`
-                    : null,
+                  book.average ? `${book.average.toFixed(1)}★` : null,
                   book.commentCount
                     ? `${book.commentCount} note${book.commentCount === 1 ? "" : "s"}`
                     : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || undefined
+                  .join(" · ") || "Open to read more"
               }
             />
           ))}

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { BookCover } from "@/components/BookCover";
+import { BrowseRail } from "@/components/BrowseRail";
 import { MarginNotePreview } from "@/components/MarginNotePreview";
 import { Reveal } from "@/components/Reveal";
 import {
   getCatalogPicks,
   getClubSuggestedBooks,
   getMarginNotePreview,
+  getPopularBrowseBooks,
   getRecentlyAddedBooks,
   getSuggestedBooks,
   getTopCommentedBooks,
@@ -64,6 +66,7 @@ export default async function HomePage() {
     clubSuggestedRaw,
     topRatedRaw,
     marginPreview,
+    popularBrowse,
   ] = await Promise.all([
     getTopCommentedBooks(7, 16),
     getSuggestedBooks(session?.user?.id, 16),
@@ -71,6 +74,7 @@ export default async function HomePage() {
     getClubSuggestedBooks(12),
     getTopRatedBooks(12),
     getMarginNotePreview(),
+    getPopularBrowseBooks(14),
   ]);
 
   const used = new Set<string>();
@@ -93,6 +97,15 @@ export default async function HomePage() {
     ...fromSpotlight,
   ];
   const heroCovers = takeDistinctBooks(heroPool, used, 4);
+
+  // Popular browse rail can overlap the hero visually; later shelves stay distinct.
+  const browseRail = popularBrowse.slice(0, 14).map((book) => ({
+    ...book,
+    meta: book.commentCount
+      ? `${book.commentCount} note${book.commentCount === 1 ? "" : "s"}`
+      : "Open to read more",
+  }));
+  for (const book of browseRail) used.add(book.openLibraryWorkId);
 
   // Fetch curated fills + newest titles after we know what's already spoken for.
   const [starterPool, recentRaw] = await Promise.all([
@@ -187,7 +200,7 @@ export default async function HomePage() {
           </p>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
-              Find a book →
+              Browse popular books →
             </Link>
             {signedIn ? (
               <Link href="/library" className="btn-secondary">
@@ -200,8 +213,8 @@ export default async function HomePage() {
             )}
           </div>
           <ul className="hero-points">
+            <li>Scroll the shelf</li>
             <li>Chapter forums</li>
-            <li>Reading log</li>
             <li>Quiet spoiler care</li>
           </ul>
         </div>
@@ -225,6 +238,26 @@ export default async function HomePage() {
       </section>
 
       <div className="page-shell tight">
+        {browseRail.length ? (
+          <Reveal>
+            <section className="section" id="browse-popular">
+              <div className="section-head">
+                <div>
+                  <h2>Browse popular books</h2>
+                  <p className="section-intro">
+                    Scroll through well-loved titles — tap a cover to read the
+                    blurb, genres, and chapter list.
+                  </p>
+                </div>
+                <Link href="/search" className="btn-secondary">
+                  Full shelf →
+                </Link>
+              </div>
+              <BrowseRail books={browseRail} />
+            </section>
+          </Reveal>
+        ) : null}
+
         {topBooks.length ? (
           <Reveal>
             <section className="section" id="this-week">

@@ -146,23 +146,68 @@ export async function browseCatalog(options: {
     ? (category as ClubCategory)
     : null;
 
+  const STARTER_TITLES = [
+    "pride and prejudice",
+    "1984",
+    "the hobbit",
+    "dune",
+    "circe",
+    "the hunger games",
+    "the great gatsby",
+    "the handmaid",
+    "project hail mary",
+    "little women",
+    "to kill a mockingbird",
+    "the catcher in the rye",
+    "harry potter",
+    "the lord of the rings",
+    "frankenstein",
+    "jane eyre",
+    "beloved",
+    "fahrenheit 451",
+    "brave new world",
+    "the midnight library",
+  ];
+
+  function starterBoost(title: string) {
+    const t = title.toLowerCase();
+    const idx = STARTER_TITLES.findIndex((s) => t.includes(s));
+    return idx === -1 ? 0 : STARTER_TITLES.length - idx;
+  }
+
   let rows = books
     .map((book) => {
       const genres = genresFromBook(book);
       const rating = ratingMap.get(book.id) || { average: 0, count: 0 };
+      const commentCount = popularity.get(book.id) || 0;
       return {
         ...book,
         genres,
         average: rating.average,
         ratingCount: rating.count,
-        commentCount: popularity.get(book.id) || 0,
+        commentCount,
+        browseScore:
+          commentCount * 10 +
+          rating.average * rating.count +
+          starterBoost(book.title) +
+          (book.description?.trim() ? 2 : 0) +
+          (book.coverUrl ? 1 : 0),
       };
     })
     .filter((book) => {
       if (validCategory && !book.genres.includes(validCategory)) return false;
-      if (!query) return true;
-      const hay = `${book.title} ${book.authors} ${book.genres.join(" ")}`.toLowerCase();
-      return hay.includes(query);
+      // Browsing (no query): only show shelf-worthy titles with covers.
+      if (!query) {
+        if (!book.coverUrl) return false;
+        if (book.title === "Untitled" || book.authors === "Unknown author") {
+          return false;
+        }
+      } else {
+        const hay =
+          `${book.title} ${book.authors} ${book.genres.join(" ")}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
     });
 
   rows.sort((a, b) => {
@@ -170,18 +215,31 @@ export async function browseCatalog(options: {
       case "rating":
         return b.average - a.average || b.ratingCount - a.ratingCount;
       case "popularity":
-        return b.commentCount - a.commentCount || a.title.localeCompare(b.title);
+        return (
+          b.browseScore - a.browseScore ||
+          b.commentCount - a.commentCount ||
+          a.title.localeCompare(b.title)
+        );
       case "year":
         return (b.publishedYear || 0) - (a.publishedYear || 0);
       case "newest":
         return b.createdAt.getTime() - a.createdAt.getTime();
       case "title":
-      default:
         return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+      default:
+        return (
+          b.browseScore - a.browseScore ||
+          a.title.localeCompare(b.title, undefined, { sensitivity: "base" })
+        );
     }
   });
 
   return rows.slice(0, limit);
+}
+
+/** Popular shelf for homepage scrolling — covers + blurbs first. */
+export async function getPopularBrowseBooks(limit = 16) {
+  return browseCatalog({ sort: "popularity", limit });
 }
 
 export async function getTopCommentedBooks(days = 7, limit = 12) {

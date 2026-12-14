@@ -11,7 +11,7 @@ type Props = {
 };
 
 const LINKS = [
-  { href: "/search", label: "Search" },
+  { href: "/search", label: "Browse" },
   { href: "/forums", label: "Forums" },
   { href: "/suggest", label: "Suggest" },
   { href: "/library", label: "Library" },

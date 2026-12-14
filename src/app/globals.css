@@ -1511,6 +1511,67 @@ main {
   margin-bottom: 1rem;
 }
 
+.browse-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding: 0.15rem 0 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.browse-chip {
+  flex: 0 0 auto;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 0.45rem 0.75rem;
+  border: 1.5px solid var(--game-frame);
+  background: var(--panel);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.browse-chip.active,
+.browse-chip:hover {
+  background: color-mix(in srgb, var(--yellow) 40%, var(--panel));
+}
+
+.browse-rail-wrap {
+  margin-top: 0.25rem;
+}
+
+.browse-rail {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.25rem 0.15rem 0.85rem;
+  scrollbar-width: thin;
+}
+
+.browse-rail-card {
+  flex: 0 0 min(72vw, 15rem);
+  scroll-snap-align: start;
+}
+
+.browse-rail-card .book-card {
+  height: 100%;
+}
+
+.browse-rail-hint {
+  margin: 0;
+}
+
+.browse-grid .book-card-blurb {
+  -webkit-line-clamp: 4;
+}
+
 .auth-panel {
   display: grid;
   gap: 1rem;
