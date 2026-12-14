@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle Krillion-style climb + timer
+### Shelfle Krillion-style climb + timer — `a70707b`
 - Pixel bookshelf photo background that climbs higher with rarer pulls
 - Book literally emerges from the shelf with rarity glow; 25s timer; Enter submits
 - HUD: HEIGHT / PROMPT / SCORE + bottom PULL bar like the dive UI
