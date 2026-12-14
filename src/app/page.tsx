@@ -188,20 +188,11 @@ export default async function HomePage() {
     <>
       <section className="hero hero-split">
         <div className="hero-copy">
-          <p className="hero-eyebrow">A chapter-by-chapter reading circle</p>
           <h1 className="hero-brand">Breakfast Club.</h1>
-          <p className="hero-lede">
-            Read on your own schedule. Meet in the margins — leave notes,
-            reply chapter by chapter, and keep a quiet library of what you’re
-            reading.
-          </p>
-          <p className="hero-support">
-            No book text hosted here. Bring your copy, find the chapter you’re
-            on, and talk with fellow readers.
-          </p>
+          <p className="hero-lede">Chapter notes with other readers.</p>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
-              Browse popular books →
+              Browse books
             </Link>
             {signedIn ? (
               <Link href="/library" className="btn-secondary">
@@ -213,14 +204,6 @@ export default async function HomePage() {
               </Link>
             )}
           </div>
-          <ul className="hero-points">
-            <li>Scroll the shelf</li>
-            <li>Chapter forums</li>
-            <li>Quiet spoiler care</li>
-          </ul>
-          <a href="#how-it-works" className="hero-how-link hero-how-under">
-            How it works
-          </a>
         </div>
         <div className="hero-visual" aria-hidden={heroCovers.length === 0}>
           <div className="cover-stack">
@@ -275,6 +258,23 @@ export default async function HomePage() {
             </section>
           </Reveal>
         ) : null}
+
+        <Reveal>
+          <section className="section club-about" id="about-club">
+            <h2>The quiet version</h2>
+            <p className="hero-support">
+              Read on your own schedule. Meet in the margins — leave notes,
+              reply chapter by chapter, and keep a library of what you’re
+              reading. No book text is hosted here; bring your copy and find the
+              chapter you’re on.
+            </p>
+            <ul className="hero-points">
+              <li>Scroll the shelf</li>
+              <li>Chapter forums</li>
+              <li>Quiet spoiler care</li>
+            </ul>
+          </section>
+        </Reveal>
 
         <Reveal>
           <HowItWorks />
