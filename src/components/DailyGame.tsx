@@ -12,8 +12,9 @@ import {
 } from "react";
 import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
 import {
-  PERFECT_SCORE,
+  MAX_ANSWER_POINTS,
   climbIntensity,
+  metersForTier,
   type CatalogTierGroup,
   type DailyPrompt,
 } from "@/lib/daily-game";
@@ -49,15 +50,6 @@ const STREAK_KEY = "bc-shelfle-streak";
 const LAST_DAY_KEY = "bc-shelfle-last-day";
 const ROUND_SECONDS = 25;
 
-const TIER_HEIGHT: Record<string, number> = {
-  miss: 0,
-  common: 2,
-  uncommon: 4,
-  rare: 7,
-  epic: 10,
-  legendary: 14,
-};
-
 function ensurePlayerKey(): string {
   try {
     const existing = localStorage.getItem(PLAYER_KEY);
@@ -92,7 +84,7 @@ function updateStreak(date: string, finished: boolean): number {
 }
 
 function heightFromAnswers(list: PriorAnswer[]): number {
-  return list.reduce((sum, a) => sum + (TIER_HEIGHT[a.tier] || 0), 0);
+  return list.reduce((sum, a) => sum + metersForTier(a.tier), 0);
 }
 
 type Reveal = {
@@ -179,7 +171,7 @@ export function DailyGame({
   const step = answers.length;
   const current = prompts[step];
   const height = useMemo(() => heightFromAnswers(answers), [answers]);
-  const maxHeight = prompts.length * 14;
+  const maxHeight = prompts.length * MAX_ANSWER_POINTS;
   const climbPct = Math.min(100, (height / Math.max(1, maxHeight)) * 100);
   const ladderRungs = 14;
 
@@ -253,7 +245,7 @@ export function DailyGame({
           window.setTimeout(() => {
             setClimbPulse(0);
             setClimbTier(null);
-          }, 900 + climbIntensity(tier) * 500);
+          }, 1200 + climbIntensity(tier) * 600);
         }
         setDraft("");
         try {
@@ -357,7 +349,22 @@ export function DailyGame({
             />
           );
         })}
-        <span className="shelfle-ladder-climber" style={{ bottom: `${6 + climbPct * 0.72}%` }} />
+        <div
+          className="shelfle-ladder-climber"
+          style={
+            {
+              ["--climber-rise" as string]: climbPct * 0.78,
+            } as CSSProperties
+          }
+        >
+          <span className="climber-book" />
+          <span className="climber-head" />
+          <span className="climber-body" />
+          <span className="climber-arm climber-arm-l" />
+          <span className="climber-arm climber-arm-r" />
+          <span className="climber-leg climber-leg-l" />
+          <span className="climber-leg climber-leg-r" />
+        </div>
       </aside>
 
       {reveal ? (
@@ -411,7 +418,7 @@ export function DailyGame({
             <span>E</span>
           </h1>
           <p className="shelfle-tag">
-            7 prompts · 25s each · open shelves · /{PERFECT_SCORE}
+            7 prompts · 25s each · Lost Folio = {MAX_ANSWER_POINTS} pts
           </p>
           <button
             type="button"
@@ -443,7 +450,10 @@ export function DailyGame({
           <ol>
             <li>Seven prompts today — same for everyone. Enter to pull.</li>
             <li>Wide open shelves: curated hits, autocorrect, plus real catalog matches.</li>
-            <li>Familiar titles score lower; obscure ones climb higher. Perfect = {PERFECT_SCORE}.</li>
+            <li>
+              Same rarity = same points every prompt. Dog-ear 12 → Lost Folio{" "}
+              {MAX_ANSWER_POINTS} (points = meters).
+            </li>
           </ol>
           <div className="shelfle-tiers-legend">
             <span className="tier-common">Dog-ear</span>
@@ -486,10 +496,7 @@ export function DailyGame({
             </div>
             <div className="shelfle-hud-pod">
               <span>SCORE</span>
-              <strong>
-                {score}
-                <em>/{PERFECT_SCORE}</em>
-              </strong>
+              <strong>{score}</strong>
             </div>
           </header>
 
@@ -566,10 +573,7 @@ export function DailyGame({
             <div className="shelfle-end-wrap">
               <div className="shelfle-done">
                 <h2>Stacked.</h2>
-                <p className="shelfle-done-score">
-                  {score}
-                  <span>/{PERFECT_SCORE}</span>
-                </p>
+                <p className="shelfle-done-score">{score}</p>
                 <p className="shelfle-done-height">{height}m climbed</p>
                 <ul className="shelfle-recap">
                   {answers.map((a) => (

@@ -2,6 +2,7 @@ import type { BankAnswer, RarityTier, ShelflePromptDef } from "@/lib/shelfle-ban
 import {
   candidatesFor,
   keyForm,
+  levenshtein,
   matchBankAnswer,
   normalizeAnswer,
   stripArticle,
@@ -367,31 +368,50 @@ function titleSimilarity(a: string, b: string): number {
   return hit / Math.max(ta.size, tb.size);
 }
 
-/** Best bank near-miss for autocorrect (may be below full match threshold). */
+function editScore(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  const dist = levenshtein(a, b);
+  const maxLen = Math.max(a.length, b.length);
+  if (!maxLen) return 0;
+  // Allow ~25–40% character error depending on length
+  const ratio = 1 - dist / maxLen;
+  if (ratio < 0.55) return 0;
+  return Math.round(ratio * 100);
+}
+
+/** Best bank near-miss for autocorrect (typos, missing letters, etc.). */
 export function nearestBankAnswer(
   def: ShelflePromptDef,
   raw: string
 ): { entry: BankAnswer; score: number } | null {
-  const cleaned = normalizeAnswer(raw);
-  const compact = stripArticle(cleaned);
+  const cleaned = stripArticle(normalizeAnswer(raw));
   const key = keyForm(cleaned);
-  if (key.length < 3 && compact.length < 3) return null;
+  const compact = cleaned.replace(/\s+/g, "");
+  if (key.length < 3 && cleaned.length < 3) return null;
 
   let best: { entry: BankAnswer; score: number } | null = null;
 
   for (const entry of def.answers) {
     for (const cand of candidatesFor(entry)) {
-      const sim = titleSimilarity(cleaned, cand);
-      const score = sim * 100;
-      if (!best || score > best.score) best = { entry, score };
-      // also compare key forms loosely
       const ck = keyForm(cand);
-      if (key.length >= 4 && ck.length >= 4) {
-        const d = Math.abs(key.length - ck.length);
-        if (d <= 3 && (key.includes(ck.slice(0, 4)) || ck.includes(key.slice(0, 4)))) {
-          const s = 55 + sim * 30;
-          if (!best || s > best.score) best = { entry, score: s };
+      const scores = [
+        editScore(cleaned, cand),
+        editScore(key, ck),
+        editScore(compact, cand.replace(/\s+/g, "")),
+        titleSimilarity(cleaned, cand) * 100,
+      ];
+
+      // Prefix / starts-with boost (e.g. "catcher in the" → Catcher in the Rye)
+      if (ck.length >= 5 && key.length >= 4) {
+        if (ck.startsWith(key) || key.startsWith(ck.slice(0, Math.min(ck.length, key.length)))) {
+          scores.push(70 + Math.min(key.length, 20));
         }
+      }
+
+      const score = Math.max(...scores);
+      if (score > 0 && (!best || score > best.score)) {
+        best = { entry, score };
       }
     }
   }
@@ -415,6 +435,11 @@ function pickBestDoc(raw: string, docs: RichSearchDoc[]): RichSearchDoc | null {
   return ranked[0]?.doc || null;
 }
 
+function differsFromTitle(typed: string, title: string): boolean {
+  return normalizeAnswer(typed) !== normalizeAnswer(title) &&
+    stripArticle(normalizeAnswer(typed)) !== stripArticle(normalizeAnswer(title));
+}
+
 /**
  * Resolve a player answer like Krillion: bank → autocorrect → open catalog.
  */
@@ -425,20 +450,24 @@ export async function resolveShelfleAnswer(
   const typed = raw.trim();
   if (typed.length < 2) return null;
 
-  // 1) Strong bank match
+  const near = nearestBankAnswer(def, typed);
+
+  // 1) Strong bank match (still flag autocorrect if spelling differed)
   const bankHit = matchBankAnswer(def, typed);
   if (bankHit) {
+    const fixed = differsFromTitle(typed, bankHit.title);
     return {
       title: bankHit.title,
       tier: bankHit.tier,
-      source: "bank",
-      autocorrected: false,
+      source: fixed ? "autocorrect" : "bank",
+      autocorrected: fixed,
+      typed: fixed ? typed : undefined,
     };
   }
 
-  // 2) Autocorrect to nearest bank title when close
-  const near = nearestBankAnswer(def, typed);
-  if (near && near.score >= 62) {
+  // 2) Autocorrect to nearest bank title (typos / near misses)
+  // Score ~58+ ≈ one or two character errors on typical titles
+  if (near && near.score >= 58) {
     return {
       title: near.entry.title,
       tier: near.entry.tier,
@@ -450,25 +479,58 @@ export async function resolveShelfleAnswer(
 
   // 3) Open Library — wide acceptance when the book fits the prompt
   try {
-    const docs = await searchBooksRich(typed, 12);
+    const docs = await searchBooksRich(typed, 14);
     const fitted = docs.filter((d) => fitsPrompt(def.id, d));
     const pool = fitted.length ? fitted : docs;
+
+    // Prefer edit-distance to OL titles (helps typos the token sim misses)
+    let bestDoc: RichSearchDoc | null = null;
+    let bestDocScore = 0;
+    for (const d of pool) {
+      const t = d.title || "";
+      const s = Math.max(
+        editScore(normalizeAnswer(typed), normalizeAnswer(t)),
+        editScore(keyForm(typed), keyForm(t)),
+        titleSimilarity(typed, t) * 100
+      );
+      if (s > bestDocScore) {
+        bestDocScore = s;
+        bestDoc = d;
+      }
+    }
+
+    if (
+      bestDoc &&
+      bestDocScore >= 55 &&
+      fitsPrompt(def.id, bestDoc)
+    ) {
+      const fixed = differsFromTitle(typed, bestDoc.title);
+      return {
+        title: bestDoc.title,
+        tier: tierFromPopularity(bestDoc),
+        source: fixed ? "autocorrect" : "openlibrary",
+        autocorrected: fixed,
+        typed: fixed ? typed : undefined,
+      };
+    }
+
     const best = pickBestDoc(typed, pool);
     if (best && fitsPrompt(def.id, best)) {
       const sim = titleSimilarity(typed, best.title || "");
-      if (sim >= 0.5) {
+      if (sim >= 0.45) {
+        const fixed = differsFromTitle(typed, best.title);
         return {
           title: best.title,
           tier: tierFromPopularity(best),
-          source: "openlibrary",
-          autocorrected: normalizeAnswer(typed) !== normalizeAnswer(best.title),
-          typed: normalizeAnswer(typed) !== normalizeAnswer(best.title) ? typed : undefined,
+          source: fixed ? "autocorrect" : "openlibrary",
+          autocorrected: fixed,
+          typed: fixed ? typed : undefined,
         };
       }
     }
 
-    // If bank autocorrect was medium-close, still take it over a weak OL miss
-    if (near && near.score >= 50) {
+    // Medium bank near-miss as fallback
+    if (near && near.score >= 48) {
       return {
         title: near.entry.title,
         tier: near.entry.tier,
@@ -478,7 +540,7 @@ export async function resolveShelfleAnswer(
       };
     }
   } catch {
-    if (near && near.score >= 55) {
+    if (near && near.score >= 50) {
       return {
         title: near.entry.title,
         tier: near.entry.tier,

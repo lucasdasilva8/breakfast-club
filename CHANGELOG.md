@@ -9,6 +9,12 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle scoring, autocorrect, climber + smoother motion
+- Flat rarity points every prompt (Lost Folio 100 → Dog-ear 12); points = climb meters
+- Stronger typo autocorrect (edit-distance); near-misses show “corrected from …”
+- Side ladder climber from the bottom; climb height tracks rarity
+- Softer climb/reveal/limb easings for less janky motion
+
 ### Shelfle open shelves + autocorrect (Krillion-style) — `22cacd5`
 - Accepts far more titles via Open Library when they fit the prompt
 - Rarity from familiarity (popular → Dog-ear, obscure → Lost Folio)

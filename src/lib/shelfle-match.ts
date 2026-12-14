@@ -63,7 +63,7 @@ function stripSubtitle(s: string): string {
   return cut.trim();
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   if (!a.length) return b.length;
   if (!b.length) return a.length;
@@ -197,14 +197,15 @@ export function matchBankAnswer(
         }
       }
 
-      // Fuzzy: short edit distance on key forms
+      // Fuzzy: short edit distance on key forms (typos / missing letters)
       const ck = keyForm(cand);
-      if (key.length >= 5 && ck.length >= 5) {
+      if (key.length >= 4 && ck.length >= 4) {
         const dist = levenshtein(key, ck);
         const maxLen = Math.max(key.length, ck.length);
-        const allowed = maxLen <= 7 ? 1 : maxLen <= 12 ? 2 : 3;
+        const allowed =
+          maxLen <= 6 ? 2 : maxLen <= 10 ? 3 : maxLen <= 16 ? 4 : 5;
         if (dist > 0 && dist <= allowed) {
-          const s = 50 - dist * 8 + Math.min(ck.length, 20);
+          const s = 55 - dist * 6 + Math.min(ck.length, 20);
           if (s > bestLocal) {
             bestLocal = s;
             bestLen = cand.length;

@@ -22,23 +22,28 @@ export function matchBankAnswer(
 }
 
 export const DAILY_PROMPT_COUNT = 7;
-export const PERFECT_SCORE = 100;
+
+/** Points / meters for a Lost Folio (best rarity). Same every prompt. */
+export const MAX_ANSWER_POINTS = 100;
+
+/** Best possible day (7× Lost Folio). Not a hard cap on display — just the ceiling. */
+export const PERFECT_SCORE = DAILY_PROMPT_COUNT * MAX_ANSWER_POINTS;
 
 /** Day 1 = 2026-12-14 (Shelfle launch). */
 export const SHELFLE_EPOCH = "2026-12-14";
 
 const PROMPT_BANK = mergePromptBank(SHELFLE_PROMPTS);
 
-/** Legendary slices sum to exactly 100 across 7 prompts. */
-const LEGENDARY_SLICES = [15, 15, 14, 14, 14, 14, 14] as const;
-
-/** Fraction of that prompt’s legendary slice awarded by tier. */
-const TIER_FRAC: Record<RarityTier, number> = {
-  legendary: 1,
-  epic: 0.85,
-  rare: 0.65,
-  uncommon: 0.45,
-  common: 0.28,
+/**
+ * Flat points (and climb meters) per rarity — identical on every prompt.
+ * Lost Folio = 100; lower rarities step down consistently.
+ */
+export const TIER_POINTS: Record<RarityTier, number> = {
+  legendary: 100,
+  epic: 70,
+  rare: 45,
+  uncommon: 25,
+  common: 12,
 };
 
 export type DailyPrompt = {
@@ -149,22 +154,22 @@ export function promptDefForDaily(
   return PROMPT_BANK.find((p) => p.id === id) || null;
 }
 
-/** Points for a tier on a given prompt index (perfect day totals 100). */
-export function pointsForTier(
-  tier: RarityTier,
-  promptIndex: number
-): number {
-  const slice =
-    LEGENDARY_SLICES[promptIndex] ??
-    Math.floor(PERFECT_SCORE / DAILY_PROMPT_COUNT);
-  return Math.max(0, Math.round(slice * TIER_FRAC[tier]));
+/** Points for a rarity tier (same every prompt). */
+export function pointsForTier(tier: RarityTier, _promptIndex?: number): number {
+  return TIER_POINTS[tier] ?? 0;
 }
 
 export function scoreMatched(
   tier: RarityTier,
-  promptIndex: number
+  _promptIndex?: number
 ): { tier: RarityTier; points: number } {
-  return { tier, points: pointsForTier(tier, promptIndex) };
+  return { tier, points: pointsForTier(tier) };
+}
+
+/** Climb meters for a tier — same scale as points. */
+export function metersForTier(tier: string): number {
+  if (tier === "miss") return 0;
+  return TIER_POINTS[tier as RarityTier] ?? 0;
 }
 
 /** Climb intensity 0–1 for motion (miss = 0). */

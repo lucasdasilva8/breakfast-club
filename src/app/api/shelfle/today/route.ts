@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import {
   DAILY_PROMPT_COUNT,
+  MAX_ANSWER_POINTS,
   PERFECT_SCORE,
+  TIER_POINTS,
   ensureShelfleDay,
   todayUtcDate,
 } from "@/lib/daily-game";
@@ -17,7 +19,9 @@ export async function GET() {
       date: day.date,
       shelfNumber: day.shelfNumber,
       promptCount: DAILY_PROMPT_COUNT,
-      maxScore: PERFECT_SCORE,
+      maxAnswerPoints: MAX_ANSWER_POINTS,
+      maxDayScore: PERFECT_SCORE,
+      tierPoints: TIER_POINTS,
       prompts: day.prompts.map((p) => ({
         index: p.index,
         id: p.id,
