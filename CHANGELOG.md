@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle open shelves + autocorrect (Krillion-style)
+### Shelfle open shelves + autocorrect (Krillion-style) — `22cacd5`
 - Accepts far more titles via Open Library when they fit the prompt
 - Rarity from familiarity (popular → Dog-ear, obscure → Lost Folio)
 - Autocorrects near-miss spellings and shows “corrected from …”
