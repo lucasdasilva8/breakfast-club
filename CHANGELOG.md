@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle smarter matching + wider answer shelves
+### Shelfle smarter matching + wider answer shelves — `0c8ac2a`
 - Fuzzy / alias matching (apostrophes, typos, “by author”, series titles)
 - Much larger accepted-answer banks (~20+ titles per prompt on average)
 
