@@ -76,8 +76,9 @@ body:has(.shelfle-root) main {
 /* —— Handmade pixel bookshelf —— */
 .px-shelf-world {
   position: absolute;
-  inset: 0 0 -70% 0;
+  inset: 0;
   width: 100%;
+  height: 175%;
   z-index: 0;
   pointer-events: none;
   transition: transform 1.15s cubic-bezier(0.22, 0.85, 0.28, 1);
@@ -139,15 +140,15 @@ body:has(.shelfle-root) main {
   width: 100%;
   margin: 0;
   max-width: none;
-  padding: 0.75rem 2.75rem 1.5rem 1rem;
+  padding: 0;
   display: grid;
 }
 
 .px-shelf-post {
   position: absolute;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  width: 18px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
   background:
     repeating-linear-gradient(
       180deg,
@@ -160,12 +161,12 @@ body:has(.shelfle-root) main {
   z-index: 4;
 }
 
-.px-shelf-post.left { left: 0.65rem; }
-.px-shelf-post.right { right: 0.65rem; }
+.px-shelf-post.left { left: 0; }
+.px-shelf-post.right { right: 0; }
 .px-shelf-post.center {
   left: 50%;
-  width: 14px;
-  margin-left: -7px;
+  width: 12px;
+  margin-left: -6px;
   background:
     repeating-linear-gradient(
       180deg,
@@ -177,10 +178,10 @@ body:has(.shelfle-root) main {
 
 .px-shelf-rows {
   display: grid;
-  grid-template-rows: repeat(12, minmax(6.5rem, 1fr));
+  grid-template-rows: repeat(16, minmax(5.5rem, 1fr));
   gap: 0;
   height: 100%;
-  padding: 0.35rem 0.85rem;
+  padding: 0 14px;
   z-index: 2;
 }
 
@@ -195,11 +196,11 @@ body:has(.shelfle-root) main {
 
 .px-shelf-back {
   position: absolute;
-  inset: 8% 0 10px;
+  inset: 0 0 10px;
   background:
     linear-gradient(180deg, #1a1410 0%, #12100e 100%);
-  border-left: 2px solid #0a0806;
-  border-right: 2px solid #0a0806;
+  border-left: 1px solid #0a0806;
+  border-right: 1px solid #0a0806;
   box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.35);
   z-index: 0;
 }
@@ -210,16 +211,17 @@ body:has(.shelfle-root) main {
   display: flex;
   align-items: flex-end;
   justify-content: stretch;
-  gap: 1px;
-  height: calc(100% - 12px);
-  padding: 0 2px 0;
+  gap: 0;
+  height: calc(100% - 11px);
+  padding: 0;
+  width: 100%;
 }
 
 .px-spine {
   position: relative;
   flex: 1 1 0;
-  min-width: 6px;
-  max-width: 28px;
+  min-width: 5px;
+  max-width: none;
   border: 1px solid #0d0a08;
   border-bottom: none;
   box-shadow:
@@ -359,12 +361,74 @@ body:has(.shelfle-root) main {
   50% { opacity: 1; transform: scale(1.06); }
 }
 
+.px-fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.px-firefly {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffe566;
+  box-shadow:
+    0 0 6px 2px rgba(255, 229, 102, 0.85),
+    0 0 14px 4px rgba(245, 196, 0, 0.35);
+  opacity: 0;
+  animation-name: px-firefly-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.px-firefly:nth-child(3n) {
+  background: #fff6c8;
+  box-shadow:
+    0 0 5px 2px rgba(255, 246, 200, 0.9),
+    0 0 12px 3px rgba(255, 229, 102, 0.4);
+}
+
+.px-firefly:nth-child(4n) {
+  background: #f0d59a;
+  box-shadow:
+    0 0 6px 2px rgba(240, 213, 154, 0.8),
+    0 0 14px 4px rgba(196, 122, 44, 0.28);
+}
+
+@keyframes px-firefly-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.85;
+  }
+  35% {
+    opacity: 1;
+    transform: translate3d(calc(var(--fly-x) * 0.45), calc(var(--fly-y) * 0.4), 0) scale(1);
+  }
+  55% {
+    opacity: 0.35;
+    transform: translate3d(calc(var(--fly-x) * 0.75), calc(var(--fly-y) * 0.75), 0) scale(0.85);
+  }
+  72% {
+    opacity: 0.95;
+    transform: translate3d(var(--fly-x), var(--fly-y), 0) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--fly-x) * 1.15), calc(var(--fly-y) * 1.2), 0) scale(0.5);
+  }
+}
+
 .px-shelf-grain {
   position: absolute;
   inset: 0;
   z-index: 5;
   pointer-events: none;
-  opacity: 0.18;
+  opacity: 0.14;
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.4) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.25) 1px, transparent 1px);
@@ -391,8 +455,8 @@ body:has(.shelfle-root) main {
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 229, 102, 0.08), transparent 50%),
-    linear-gradient(180deg, transparent 40%, rgba(20, 12, 8, 0.55) 100%);
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 229, 102, 0.06), transparent 50%),
+    linear-gradient(180deg, transparent 55%, rgba(20, 12, 8, 0.35) 100%);
 }
 
 /* Side ladder climb meter */
@@ -1215,8 +1279,9 @@ body:has(.shelfle-root) main {
 
 @media (max-width: 560px) {
   .px-shelf-post.center { display: none; }
-  .px-shelf-case { padding: 0.5rem 2.1rem 0.75rem 0.35rem; }
-  .px-shelf-rows { padding: 0.2rem 0.35rem; grid-template-rows: repeat(12, minmax(5.5rem, 1fr)); }
+  .px-shelf-case { padding: 0; }
+  .px-shelf-rows { padding: 0 10px; grid-template-rows: repeat(16, minmax(4.8rem, 1fr)); }
+  .px-shelf-post { width: 10px; }
   .shelfle-ladder { width: 1.35rem; right: 0.25rem; }
 
   .shelfle-hud {
@@ -1253,8 +1318,13 @@ body:has(.shelfle-root) main {
   .shelfle-pull-book,
   .px-spine.pulling,
   .shelfle-title span,
-  .px-shelf-lamp {
+  .px-shelf-lamp,
+  .px-firefly {
     animation: none !important;
     transition: none !important;
+  }
+
+  .px-firefly {
+    opacity: 0.55;
   }
 }

@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle full-bleed shelves + fireflies
+- Bookshelf wall fills the whole game backdrop (denser rows, edge to edge)
+- Soft drifting fireflies for café-night ambiance
+
 ### Play Shelfle sign + wishlist + on cards — `6f0bc89`
 - Tilted **Play Shelfle** sign above the Breakfast Club hero
 - Yellow **+** beside book titles to add Want to read in one tap

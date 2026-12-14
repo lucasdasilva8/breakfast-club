@@ -44,7 +44,7 @@ function mulberry32(seed: number) {
   };
 }
 
-function buildLibrary(seed = 42, rows = 12, booksPerRow = 28): ShelfRow[] {
+function buildLibrary(seed = 42, rows = 16, booksPerRow = 36): ShelfRow[] {
   const rand = mulberry32(seed);
   const out: ShelfRow[] = [];
   for (let r = 0; r < rows; r++) {
@@ -52,8 +52,8 @@ function buildLibrary(seed = 42, rows = 12, booksPerRow = 28): ShelfRow[] {
     let filled = 0;
     while (filled < booksPerRow) {
       const palette = SPINE_PALETTE[Math.floor(rand() * SPINE_PALETTE.length)];
-      const w = 0.7 + rand() * 1.55;
-      const h = 62 + Math.floor(rand() * 36);
+      const w = 0.85 + rand() * 1.4;
+      const h = 78 + Math.floor(rand() * 22);
       const mark = MARKS[Math.floor(rand() * MARKS.length)];
       books.push({
         w,
@@ -79,7 +79,20 @@ function buildLibrary(seed = 42, rows = 12, booksPerRow = 28): ShelfRow[] {
   return out;
 }
 
-const LIBRARY = buildLibrary(20261214, 12, 28);
+const LIBRARY = buildLibrary(20261214, 16, 36);
+
+const FIREFLIES = Array.from({ length: 22 }, (_, i) => {
+  const rand = mulberry32(9001 + i * 97);
+  return {
+    left: 4 + rand() * 92,
+    top: 6 + rand() * 88,
+    size: 3 + Math.floor(rand() * 4),
+    delay: rand() * 8,
+    duration: 7 + rand() * 10,
+    driftX: 12 + rand() * 28,
+    driftY: 10 + rand() * 22,
+  };
+});
 
 type Props = {
   climbPct: number;
@@ -148,6 +161,26 @@ export function PixelBookshelf({
         </div>
       </div>
       <div className="px-shelf-lamp" />
+      <div className="px-fireflies">
+        {FIREFLIES.map((f, i) => (
+          <span
+            key={i}
+            className="px-firefly"
+            style={
+              {
+                left: `${f.left}%`,
+                top: `${f.top}%`,
+                width: f.size,
+                height: f.size,
+                animationDelay: `${f.delay}s`,
+                animationDuration: `${f.duration}s`,
+                ["--fly-x" as string]: `${f.driftX}px`,
+                ["--fly-y" as string]: `${-f.driftY}px`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
       <div className="px-shelf-grain" />
     </div>
   );
