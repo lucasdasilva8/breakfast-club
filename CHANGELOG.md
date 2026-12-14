@@ -9,6 +9,9 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle bigger ladder climber
+- Larger side ladder + climber; limbs alternate in a rung-step climb
+
 ### Shelfle scoring, autocorrect, climber + smoother motion — `a9f4b91`
 - Flat rarity points every prompt (Lost Folio 100 → Dog-ear 12); points = climb meters
 - Stronger typo autocorrect (edit-distance); near-misses show “corrected from …”
