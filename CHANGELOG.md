@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle: misshelved must retry
+### Shelfle: misshelved must retry — `19f0474`
 - Invalid answers no longer advance the prompt — keep trying until a hit or the timer ends
 - Timeout still records a miss and moves on
 
