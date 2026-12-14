@@ -294,6 +294,16 @@ model ForumComment {
   @@index([postId, createdAt])
 }
 
+/// Locked daily Shelfle set — same 7 prompts for everyone that UTC day.
+model ShelfleDay {
+  /// YYYY-MM-DD (UTC)
+  date        String   @id
+  shelfNumber Int
+  /// JSON string[] of prompt ids in order
+  promptIds   String
+  createdAt   DateTime @default(now())
+}
+
 /// Anonymous daily rarity game (no login). One play per playerKey per day.
 model DailyPlay {
   id          String        @id @default(cuid())

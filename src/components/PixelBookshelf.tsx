@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 type Spine = {
   w: number;
   h: number;
@@ -42,7 +44,7 @@ function mulberry32(seed: number) {
   };
 }
 
-function buildLibrary(seed = 42, rows = 9, booksPerRow = 22): ShelfRow[] {
+function buildLibrary(seed = 42, rows = 12, booksPerRow = 28): ShelfRow[] {
   const rand = mulberry32(seed);
   const out: ShelfRow[] = [];
   for (let r = 0; r < rows; r++) {
@@ -77,7 +79,7 @@ function buildLibrary(seed = 42, rows = 9, booksPerRow = 22): ShelfRow[] {
   return out;
 }
 
-const LIBRARY = buildLibrary(20261214, 10, 24);
+const LIBRARY = buildLibrary(20261214, 12, 28);
 
 type Props = {
   climbPct: number;
@@ -92,13 +94,18 @@ export function PixelBookshelf({
   pullIndex = null,
   pullTier = null,
 }: Props) {
-  const shift = Math.min(48, climbPct * 0.48);
+  const shift = Math.min(52, climbPct * 0.52);
 
   return (
     <div
       className="px-shelf-world"
       aria-hidden
-      style={{ transform: `translate3d(0, -${shift}%, 0)` }}
+      style={
+        {
+          transform: `translate3d(0, -${shift}%, 0)`,
+          ["--shelf-shift"]: `-${shift}%`,
+        } as CSSProperties
+      }
     >
       <div className="px-shelf-ambiance" />
       <div className="px-shelf-case">

@@ -5,24 +5,35 @@ import {
   type RarityTier,
   type ShelflePromptDef,
 } from "@/lib/shelfle-bank";
+import { mergePromptBank } from "@/lib/shelfle-extra";
 
 export type { RarityTier, BankAnswer };
 export { SHELFLE_PROMPTS };
 
-export const DAILY_PROMPT_COUNT = 5;
+export const DAILY_PROMPT_COUNT = 7;
+export const PERFECT_SCORE = 100;
+
+/** Day 1 = 2026-12-14 (Shelfle launch). */
+export const SHELFLE_EPOCH = "2026-12-14";
+
+const PROMPT_BANK = mergePromptBank(SHELFLE_PROMPTS);
+
+/** Legendary slices sum to exactly 100 across 7 prompts. */
+const LEGENDARY_SLICES = [15, 15, 14, 14, 14, 14, 14] as const;
+
+/** Fraction of that prompt’s legendary slice awarded by tier. */
+const TIER_FRAC: Record<RarityTier, number> = {
+  legendary: 1,
+  epic: 0.85,
+  rare: 0.65,
+  uncommon: 0.45,
+  common: 0.28,
+};
 
 export type DailyPrompt = {
   index: number;
   id: string;
   text: string;
-};
-
-export const TIER_POINTS: Record<RarityTier, number> = {
-  common: 80,
-  uncommon: 200,
-  rare: 400,
-  epic: 700,
-  legendary: 1000,
 };
 
 function hashDate(date: string): number {
@@ -38,30 +49,93 @@ export function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Deterministic 5 prompts for a calendar day. */
-export function promptsForDate(date: string): DailyPrompt[] {
-  const seed = hashDate(date);
-  const picks: DailyPrompt[] = [];
+export function shelfNumberForDate(date: string): number {
+  const start = Date.UTC(2026, 11, 14);
+  const parts = date.split("-").map(Number);
+  const t = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  return Math.max(1, Math.floor((t - start) / 86400000) + 1);
+}
+
+export function getPromptBank(): ShelflePromptDef[] {
+  return PROMPT_BANK;
+}
+
+/** Deterministic 7 prompt ids for a calendar day (same for everyone). */
+export function pickPromptIdsForDate(date: string): string[] {
+  const seed = hashDate(`shelfle:${date}`);
+  const picks: string[] = [];
   const used = new Set<number>();
   let cursor = seed;
   while (picks.length < DAILY_PROMPT_COUNT) {
     cursor = (cursor * 1664525 + 1013904223) >>> 0;
-    const idx = cursor % SHELFLE_PROMPTS.length;
+    const idx = cursor % PROMPT_BANK.length;
     if (used.has(idx)) continue;
     used.add(idx);
-    const def = SHELFLE_PROMPTS[idx];
-    picks.push({ index: picks.length, id: def.id, text: def.text });
+    picks.push(PROMPT_BANK[idx].id);
   }
   return picks;
 }
 
+export function promptsFromIds(ids: string[]): DailyPrompt[] {
+  return ids.map((id, index) => {
+    const def = PROMPT_BANK.find((p) => p.id === id);
+    return {
+      index,
+      id,
+      text: def?.text || "Name a book.",
+    };
+  });
+}
+
+/** Prefer locked DB day; fall back to deterministic pick. */
+export function promptsForDate(date: string): DailyPrompt[] {
+  return promptsFromIds(pickPromptIdsForDate(date));
+}
+
+export async function ensureShelfleDay(date = todayUtcDate()) {
+  const existing = await prisma.shelfleDay.findUnique({ where: { date } });
+  if (existing) {
+    const ids = JSON.parse(existing.promptIds) as string[];
+    return {
+      date: existing.date,
+      shelfNumber: existing.shelfNumber,
+      promptIds: ids,
+      prompts: promptsFromIds(ids),
+      created: false,
+    };
+  }
+
+  const promptIds = pickPromptIdsForDate(date);
+  const shelfNumber = shelfNumberForDate(date);
+  const created = await prisma.shelfleDay.create({
+    data: {
+      date,
+      shelfNumber,
+      promptIds: JSON.stringify(promptIds),
+    },
+  });
+  return {
+    date: created.date,
+    shelfNumber: created.shelfNumber,
+    promptIds,
+    prompts: promptsFromIds(promptIds),
+    created: true,
+  };
+}
+
+export async function getShelfleDay(date = todayUtcDate()) {
+  return ensureShelfleDay(date);
+}
+
 export function promptDefForDaily(
   date: string,
-  promptIndex: number
+  promptIndex: number,
+  lockedIds?: string[]
 ): ShelflePromptDef | null {
-  const daily = promptsForDate(date)[promptIndex];
-  if (!daily) return null;
-  return SHELFLE_PROMPTS.find((p) => p.id === daily.id) || null;
+  const ids = lockedIds || pickPromptIdsForDate(date);
+  const id = ids[promptIndex];
+  if (!id) return null;
+  return PROMPT_BANK.find((p) => p.id === id) || null;
 }
 
 export function normalizeAnswer(raw: string): string {
@@ -92,7 +166,6 @@ function candidatesFor(entry: BankAnswer): string[] {
   return [...out];
 }
 
-/** Match free text to a curated bank answer (canonical title + aliases). */
 export function matchBankAnswer(
   def: ShelflePromptDef,
   raw: string
@@ -117,7 +190,6 @@ export function matchBankAnswer(
 
   if (best) return best;
 
-  // Soft contain: answer contains a long candidate, or candidate contains answer
   for (const entry of def.answers) {
     for (const cand of candidatesFor(entry)) {
       if (cand.length < 5) continue;
@@ -133,11 +205,42 @@ export function matchBankAnswer(
   return best;
 }
 
-export function scoreMatched(tier: RarityTier): { tier: RarityTier; points: number } {
-  return { tier, points: TIER_POINTS[tier] };
+/** Points for a tier on a given prompt index (perfect day totals 100). */
+export function pointsForTier(
+  tier: RarityTier,
+  promptIndex: number
+): number {
+  const slice =
+    LEGENDARY_SLICES[promptIndex] ??
+    Math.floor(PERFECT_SCORE / DAILY_PROMPT_COUNT);
+  return Math.max(0, Math.round(slice * TIER_FRAC[tier]));
 }
 
-/** Book-pun rarity titles. */
+export function scoreMatched(
+  tier: RarityTier,
+  promptIndex: number
+): { tier: RarityTier; points: number } {
+  return { tier, points: pointsForTier(tier, promptIndex) };
+}
+
+/** Climb intensity 0–1 for motion (miss = 0). */
+export function climbIntensity(tier: string): number {
+  switch (tier) {
+    case "legendary":
+      return 1;
+    case "epic":
+      return 0.82;
+    case "rare":
+      return 0.62;
+    case "uncommon":
+      return 0.4;
+    case "common":
+      return 0.22;
+    default:
+      return 0;
+  }
+}
+
 export function tierLabel(tier: RarityTier | "miss"): string {
   switch (tier) {
     case "legendary":
@@ -153,13 +256,6 @@ export function tierLabel(tier: RarityTier | "miss"): string {
     default:
       return "Dog-ear";
   }
-}
-
-export function shelfNumberForDate(date: string): number {
-  const start = Date.UTC(2026, 0, 1);
-  const parts = date.split("-").map(Number);
-  const t = Date.UTC(parts[0], parts[1] - 1, parts[2]);
-  return Math.max(1, Math.floor((t - start) / 86400000) + 1);
 }
 
 export type CatalogTierGroup = {
@@ -188,13 +284,19 @@ export function catalogForPrompt(def: ShelflePromptDef): CatalogTierGroup[] {
     .filter((g) => g.titles.length > 0);
 }
 
-export function catalogsForDate(date: string): {
+export function catalogsForDate(
+  date: string,
+  lockedIds?: string[]
+): {
   promptIndex: number;
   text: string;
   groups: CatalogTierGroup[];
 }[] {
-  return promptsForDate(date).map((p) => {
-    const def = SHELFLE_PROMPTS.find((x) => x.id === p.id)!;
+  const prompts = lockedIds
+    ? promptsFromIds(lockedIds)
+    : promptsForDate(date);
+  return prompts.map((p) => {
+    const def = PROMPT_BANK.find((x) => x.id === p.id)!;
     return {
       promptIndex: p.index,
       text: p.text,

@@ -945,7 +945,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   if (
     !Number.isInteger(promptIndex) ||
     promptIndex < 0 ||
-    promptIndex >= 5
+    promptIndex >= 7
   ) {
     return { ok: false, message: "Bad question." };
   }
@@ -954,21 +954,23 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   }
 
   const {
+    DAILY_PROMPT_COUNT,
+    ensureShelfleDay,
     matchBankAnswer,
     normalizeAnswer,
     promptDefForDaily,
-    promptsForDate,
     scoreMatched,
     todayUtcDate,
     tierLabel,
   } = await import("@/lib/daily-game");
   const date = todayUtcDate();
-  const prompts = promptsForDate(date);
+  const day = await ensureShelfleDay(date);
+  const prompts = day.prompts;
   if (!prompts[promptIndex]) {
     return { ok: false, message: "That prompt isn’t available today." };
   }
 
-  const def = promptDefForDaily(date, promptIndex);
+  const def = promptDefForDaily(date, promptIndex, day.promptIds);
   if (!def) {
     return { ok: false, message: "That prompt isn’t available today." };
   }
@@ -1012,7 +1014,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
 
   const matched = matchBankAnswer(def, answerRaw);
   const scored = matched
-    ? scoreMatched(matched.tier)
+    ? scoreMatched(matched.tier, promptIndex)
     : { tier: "common" as const, points: 0 };
   const tierKey = matched ? matched.tier : ("miss" as const);
 
@@ -1030,7 +1032,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   });
 
   const nextCount = (play.answers.length || 0) + 1;
-  const finished = nextCount >= 5;
+  const finished = nextCount >= DAILY_PROMPT_COUNT;
   const updated = await prisma.dailyPlay.update({
     where: { id: play.id },
     data: {

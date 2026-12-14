@@ -8,9 +8,15 @@ import {
   useRef,
   useState,
   useTransition,
+  type CSSProperties,
 } from "react";
 import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
-import type { CatalogTierGroup, DailyPrompt } from "@/lib/daily-game";
+import {
+  PERFECT_SCORE,
+  climbIntensity,
+  type CatalogTierGroup,
+  type DailyPrompt,
+} from "@/lib/daily-game";
 import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
 type PriorAnswer = {
@@ -45,11 +51,11 @@ const ROUND_SECONDS = 25;
 
 const TIER_HEIGHT: Record<string, number> = {
   miss: 0,
-  common: 1,
-  uncommon: 2,
-  rare: 4,
-  epic: 7,
-  legendary: 10,
+  common: 2,
+  uncommon: 4,
+  rare: 7,
+  epic: 10,
+  legendary: 14,
 };
 
 function ensurePlayerKey(): string {
@@ -128,6 +134,8 @@ export function DailyGame({
   const [catalogTab, setCatalogTab] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
   const [timerKey, setTimerKey] = useState(0);
+  const [climbPulse, setClimbPulse] = useState(0);
+  const [climbTier, setClimbTier] = useState<string | null>(null);
 
   const draftRef = useRef(draft);
   const submittingRef = useRef(false);
@@ -169,8 +177,9 @@ export function DailyGame({
   const step = answers.length;
   const current = prompts[step];
   const height = useMemo(() => heightFromAnswers(answers), [answers]);
-  const maxHeight = prompts.length * 10;
+  const maxHeight = prompts.length * 14;
   const climbPct = Math.min(100, (height / Math.max(1, maxHeight)) * 100);
+  const ladderRungs = 14;
 
   const submitAnswer = useCallback(
     (raw: string, timedOut = false) => {
@@ -222,8 +231,9 @@ export function DailyGame({
         setAnswers(nextAnswers);
         setScore(result.totalScore || 0);
         setFinished(Boolean(result.finished));
+        const tier = result.tier || "miss";
         setReveal({
-          tier: result.tier || "miss",
+          tier,
           label: result.tierLabel || "Misshelved",
           points: result.points || 0,
           title,
@@ -233,6 +243,14 @@ export function DailyGame({
           pullRow: pull.row,
           pullIndex: pull.index,
         });
+        if (matched) {
+          setClimbTier(tier);
+          setClimbPulse(climbIntensity(tier));
+          window.setTimeout(() => {
+            setClimbPulse(0);
+            setClimbTier(null);
+          }, 900 + climbIntensity(tier) * 500);
+        }
         setDraft("");
         try {
           localStorage.setItem(DISPLAY_KEY, displayName.slice(0, 24));
@@ -299,8 +317,19 @@ export function DailyGame({
 
   const timerPct = (secondsLeft / ROUND_SECONDS) * 100;
 
+  const litRungs = Math.round((climbPct / 100) * ladderRungs);
+
   return (
-    <div className={`shelfle-stage phase-${phase}`}>
+    <div
+      className={`shelfle-stage phase-${phase}${
+        climbPulse > 0 ? " is-climbing" : ""
+      }${climbTier ? ` climb-${climbTier}` : ""}`}
+      style={
+        climbPulse > 0
+          ? ({ ["--climb-amp"]: climbPulse } as CSSProperties)
+          : undefined
+      }
+    >
       <PixelBookshelf
         climbPct={climbPct}
         pullRow={reveal?.pullRow ?? null}
@@ -309,6 +338,23 @@ export function DailyGame({
       />
       <div className="shelfle-scanlines" aria-hidden />
       <div className="shelfle-cafe-wash" aria-hidden />
+
+      <aside className="shelfle-ladder" aria-hidden>
+        <div className="shelfle-ladder-rail" />
+        <div className="shelfle-ladder-rail right" />
+        {Array.from({ length: ladderRungs }).map((_, i) => {
+          const fromTop = ladderRungs - 1 - i;
+          const on = fromTop < litRungs;
+          return (
+            <span
+              key={i}
+              className={`shelfle-ladder-rung${on ? " on" : ""}`}
+              style={{ top: `${8 + (fromTop / (ladderRungs - 1)) * 78}%` }}
+            />
+          );
+        })}
+        <span className="shelfle-ladder-climber" style={{ bottom: `${6 + climbPct * 0.72}%` }} />
+      </aside>
 
       {reveal ? (
         <div className="shelfle-reveal" role="dialog" aria-modal="true">
@@ -357,7 +403,9 @@ export function DailyGame({
             <span>L</span>
             <span>E</span>
           </h1>
-          <p className="shelfle-tag">5 pulls · 25s each · rarer answers climb higher</p>
+          <p className="shelfle-tag">
+            7 prompts · 25s each · score out of {PERFECT_SCORE}
+          </p>
           <button
             type="button"
             className="shelfle-begin"
@@ -386,9 +434,9 @@ export function DailyGame({
         <section className="shelfle-how">
           <h2>How to play</h2>
           <ol>
-            <li>25 seconds per prompt — Enter to pull.</li>
-            <li>Only books on today’s shelf score.</li>
-            <li>Rarer pulls climb higher and glow brighter.</li>
+            <li>Seven prompts today — same for everyone. Enter to pull.</li>
+            <li>Only books on today’s shelf score. Perfect run = {PERFECT_SCORE}.</li>
+            <li>Rarer pulls climb the ladder higher (and harder).</li>
           </ol>
           <div className="shelfle-tiers-legend">
             <span className="tier-common">Dog-ear</span>
@@ -431,7 +479,10 @@ export function DailyGame({
             </div>
             <div className="shelfle-hud-pod">
               <span>SCORE</span>
-              <strong>{score}</strong>
+              <strong>
+                {score}
+                <em>/{PERFECT_SCORE}</em>
+              </strong>
             </div>
           </header>
 
@@ -508,7 +559,10 @@ export function DailyGame({
             <div className="shelfle-end-wrap">
               <div className="shelfle-done">
                 <h2>Stacked.</h2>
-                <p className="shelfle-done-score">{score}</p>
+                <p className="shelfle-done-score">
+                  {score}
+                  <span>/{PERFECT_SCORE}</span>
+                </p>
                 <p className="shelfle-done-height">{height}m climbed</p>
                 <ul className="shelfle-recap">
                   {answers.map((a) => (
