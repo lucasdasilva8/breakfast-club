@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Platform hygiene: timer, names, friends, Shelfle validator, architecture map
+### Platform hygiene: timer, names, friends, Shelfle validator, architecture map — `3d5b226`
 - Shelfle timer no longer resets when it hits 0 (submit via ref; effect deps fixed)
 - Public nickname / display-name profanity filter
 - Friends: search shows Friends / Cancel / Accept; mutual-add notifies; cancel outgoing
