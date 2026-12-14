@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle Krillion-style results curve
+### Shelfle Krillion-style results curve — `8363479`
 - End screen: big score, smooth field bell curve with YOU marker, “better than X%”
 - Climb log under the curve (7 prompts, higher = rarer) + leaderboard
 
