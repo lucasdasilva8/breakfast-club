@@ -1,0 +1,239 @@
+import type { BankAnswer, ShelflePromptDef } from "@/lib/shelfle-bank";
+
+const STOP = new Set([
+  "the",
+  "a",
+  "an",
+  "of",
+  "and",
+  "or",
+  "in",
+  "on",
+  "to",
+  "for",
+  "by",
+  "at",
+  "from",
+  "with",
+  "as",
+  "into",
+  "vol",
+  "volume",
+  "book",
+  "pt",
+  "part",
+]);
+
+/** Normalize free text for Shelfle matching. */
+export function normalizeAnswer(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, " and ")
+    .replace(/[''`´]/g, "")
+    .replace(/[_/\\|,;!?()[\]{}:."“”‘’]/g, " ")
+    .replace(/-/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
+
+export function stripArticle(s: string): string {
+  return s.replace(/^(the|a|an)\s+/, "").trim();
+}
+
+/** Drop stopwords / punctuation noise for looser compare. */
+export function keyForm(s: string): string {
+  return normalizeAnswer(s)
+    .split(" ")
+    .filter((w) => w && !STOP.has(w) && !/^\d+$/.test(w))
+    .join(" ")
+    .trim();
+}
+
+function stripAuthorSuffix(s: string): string {
+  // "gatsby by fitzgerald" → "gatsby"
+  return s.replace(/\s+by\s+.+$/i, "").trim();
+}
+
+function stripSubtitle(s: string): string {
+  // Already normalized spaces; take primary clause before " or "
+  const cut = s.split(/\s+or\s+/)[0];
+  return cut.trim();
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = i - 1;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + cost);
+      prev = tmp;
+    }
+  }
+  return row[b.length];
+}
+
+function tokens(s: string): string[] {
+  return keyForm(s).split(" ").filter(Boolean);
+}
+
+function tokenOverlap(a: string, b: string): number {
+  const ta = new Set(tokens(a));
+  const tb = new Set(tokens(b));
+  if (!ta.size || !tb.size) return 0;
+  let hit = 0;
+  for (const t of ta) if (tb.has(t)) hit += 1;
+  return hit / Math.max(ta.size, tb.size);
+}
+
+/** All comparable strings for a bank entry. */
+export function candidatesFor(entry: BankAnswer): string[] {
+  const raw = [entry.title, ...(entry.aliases || [])];
+  const out = new Set<string>();
+
+  for (const r of raw) {
+    const n0 = normalizeAnswer(r);
+    if (!n0) continue;
+    const variants = [
+      n0,
+      stripArticle(n0),
+      stripAuthorSuffix(n0),
+      stripArticle(stripAuthorSuffix(n0)),
+      stripSubtitle(n0),
+      stripArticle(stripSubtitle(n0)),
+      keyForm(n0),
+      keyForm(stripArticle(n0)),
+    ];
+    for (const v of variants) {
+      if (v.length >= 2) out.add(v);
+    }
+
+    // Series-friendly: first 2–4 content words
+    const parts = keyForm(n0).split(" ").filter(Boolean);
+    if (parts.length >= 2) {
+      out.add(parts.slice(0, 2).join(" "));
+      if (parts.length >= 3) out.add(parts.slice(0, 3).join(" "));
+    }
+  }
+
+  return [...out];
+}
+
+type Scored = { entry: BankAnswer; score: number; len: number };
+
+/**
+ * Match player text to a curated bank answer.
+ * Prefers exact / alias hits, then containment, then fuzzy near-misses.
+ */
+export function matchBankAnswer(
+  def: ShelflePromptDef,
+  raw: string
+): BankAnswer | null {
+  const cleaned = stripAuthorSuffix(normalizeAnswer(raw));
+  if (cleaned.length < 2) return null;
+  const compact = stripArticle(cleaned);
+  const key = keyForm(cleaned);
+  if (!key && compact.length < 2) return null;
+
+  const scored: Scored[] = [];
+
+  for (const entry of def.answers) {
+    const cands = candidatesFor(entry);
+    let bestLocal = 0;
+    let bestLen = 0;
+
+    for (const cand of cands) {
+      if (!cand) continue;
+
+      // Exact (full or article-stripped / key)
+      if (
+        cand === cleaned ||
+        cand === compact ||
+        cand === key ||
+        keyForm(cand) === key
+      ) {
+        const s = 100 + cand.length;
+        if (s > bestLocal) {
+          bestLocal = s;
+          bestLen = cand.length;
+        }
+        continue;
+      }
+
+      // Containment either way (require meaningful length)
+      if (cand.length >= 4) {
+        const ck = keyForm(cand);
+        if (
+          compact.includes(cand) ||
+          cleaned.includes(cand) ||
+          (ck.length >= 3 && key.length >= 3 && key.includes(ck))
+        ) {
+          const s = 70 + cand.length;
+          if (s > bestLocal) {
+            bestLocal = s;
+            bestLen = cand.length;
+          }
+          continue;
+        }
+        if (
+          cand.includes(compact) &&
+          compact.length >= 4 &&
+          compact.length / cand.length >= 0.45
+        ) {
+          const s = 60 + compact.length;
+          if (s > bestLocal) {
+            bestLocal = s;
+            bestLen = cand.length;
+          }
+          continue;
+        }
+      }
+
+      // Fuzzy: short edit distance on key forms
+      const ck = keyForm(cand);
+      if (key.length >= 5 && ck.length >= 5) {
+        const dist = levenshtein(key, ck);
+        const maxLen = Math.max(key.length, ck.length);
+        const allowed = maxLen <= 7 ? 1 : maxLen <= 12 ? 2 : 3;
+        if (dist > 0 && dist <= allowed) {
+          const s = 50 - dist * 8 + Math.min(ck.length, 20);
+          if (s > bestLocal) {
+            bestLocal = s;
+            bestLen = cand.length;
+          }
+          continue;
+        }
+      }
+
+      // Token overlap (order-insensitive)
+      if (key.length >= 6 && ck.length >= 6) {
+        const overlap = tokenOverlap(key, ck);
+        if (overlap >= 0.8) {
+          const s = 45 + overlap * 20;
+          if (s > bestLocal) {
+            bestLocal = s;
+            bestLen = cand.length;
+          }
+        }
+      }
+    }
+
+    if (bestLocal > 0) {
+      scored.push({ entry, score: bestLocal, len: bestLen });
+    }
+  }
+
+  if (!scored.length) return null;
+  scored.sort((a, b) => b.score - a.score || b.len - a.len);
+  // Guard: very weak fuzzy-only hits with tiny overlap discarded
+  if (scored[0].score < 45) return null;
+  return scored[0].entry;
+}

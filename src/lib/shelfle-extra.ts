@@ -1,4 +1,6 @@
 import type { BankAnswer, ShelflePromptDef } from "@/lib/shelfle-bank";
+import { MEGA_ANSWERS } from "@/lib/shelfle-mega";
+import { keyForm, normalizeAnswer, stripArticle } from "@/lib/shelfle-match";
 
 /** Extra accepted titles layered onto the core bank (more choices per prompt). */
 export const EXTRA_ANSWERS: Record<string, BankAnswer[]> = {
@@ -237,10 +239,81 @@ export const EXTRA_PROMPTS: ShelflePromptDef[] = [
   },
 ];
 
+function enrichAnswer(entry: BankAnswer): BankAnswer {
+  const aliases = new Set(entry.aliases || []);
+  const title = entry.title;
+  const n = normalizeAnswer(title);
+  const stripped = stripArticle(n);
+  const key = keyForm(title);
+  if (stripped && stripped !== n) aliases.add(stripped);
+  if (key && key.length >= 3) aliases.add(key);
+
+  // First content chunk before colon / dash subtitle
+  const primary = title.split(/[:–—-]/)[0]?.trim();
+  if (primary && primary.length >= 3 && primary !== title) {
+    aliases.add(primary);
+    aliases.add(stripArticle(normalizeAnswer(primary)));
+  }
+
+  return { ...entry, aliases: [...aliases].filter(Boolean) };
+}
+
+function dedupeAnswers(list: BankAnswer[]): BankAnswer[] {
+  const map = new Map<string, BankAnswer>();
+  for (const raw of list) {
+    const entry = enrichAnswer(raw);
+    const k = keyForm(entry.title) || normalizeAnswer(entry.title);
+    if (!k) continue;
+    const prev = map.get(k);
+    if (!prev) {
+      map.set(k, entry);
+      continue;
+    }
+    // Keep rarer tier if conflict; merge aliases
+    const tierRank: Record<string, number> = {
+      common: 1,
+      uncommon: 2,
+      rare: 3,
+      epic: 4,
+      legendary: 5,
+    };
+    const keep =
+      (tierRank[entry.tier] || 0) >= (tierRank[prev.tier] || 0) ? entry : prev;
+    const other = keep === entry ? prev : entry;
+    map.set(k, {
+      ...keep,
+      aliases: [
+        ...new Set([...(keep.aliases || []), ...(other.aliases || []), other.title]),
+      ],
+    });
+  }
+  return [...map.values()];
+}
+
 export function mergePromptBank(base: ShelflePromptDef[]): ShelflePromptDef[] {
-  const merged = base.map((p) => ({
+  const extras = [...EXTRA_PROMPTS];
+  const byId = new Map<string, ShelflePromptDef>();
+
+  for (const p of [...base, ...extras]) {
+    const existing = byId.get(p.id);
+    if (!existing) {
+      byId.set(p.id, { ...p, answers: [...p.answers] });
+    } else {
+      existing.answers.push(...p.answers);
+    }
+  }
+
+  for (const [id, more] of Object.entries(EXTRA_ANSWERS)) {
+    const row = byId.get(id);
+    if (row) row.answers.push(...more);
+  }
+  for (const [id, more] of Object.entries(MEGA_ANSWERS)) {
+    const row = byId.get(id);
+    if (row) row.answers.push(...more);
+  }
+
+  return [...byId.values()].map((p) => ({
     ...p,
-    answers: [...p.answers, ...(EXTRA_ANSWERS[p.id] || [])],
+    answers: dedupeAnswers(p.answers),
   }));
-  return [...merged, ...EXTRA_PROMPTS];
 }

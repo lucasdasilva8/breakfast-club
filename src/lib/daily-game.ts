@@ -6,9 +6,20 @@ import {
   type ShelflePromptDef,
 } from "@/lib/shelfle-bank";
 import { mergePromptBank } from "@/lib/shelfle-extra";
+import {
+  matchBankAnswer as matchBankAnswerCore,
+  normalizeAnswer as normalizeAnswerCore,
+} from "@/lib/shelfle-match";
 
 export type { RarityTier, BankAnswer };
 export { SHELFLE_PROMPTS };
+export const normalizeAnswer = normalizeAnswerCore;
+export function matchBankAnswer(
+  def: ShelflePromptDef,
+  raw: string
+): BankAnswer | null {
+  return matchBankAnswerCore(def, raw);
+}
 
 export const DAILY_PROMPT_COUNT = 7;
 export const PERFECT_SCORE = 100;
@@ -136,73 +147,6 @@ export function promptDefForDaily(
   const id = ids[promptIndex];
   if (!id) return null;
   return PROMPT_BANK.find((p) => p.id === id) || null;
-}
-
-export function normalizeAnswer(raw: string): string {
-  return raw
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9\s'-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 80);
-}
-
-function stripArticle(s: string): string {
-  return s.replace(/^(the|a|an)\s+/, "").trim();
-}
-
-function candidatesFor(entry: BankAnswer): string[] {
-  const raw = [entry.title, ...(entry.aliases || [])];
-  const out = new Set<string>();
-  for (const r of raw) {
-    const n = normalizeAnswer(r);
-    if (!n) continue;
-    out.add(n);
-    out.add(stripArticle(n));
-  }
-  return [...out];
-}
-
-export function matchBankAnswer(
-  def: ShelflePromptDef,
-  raw: string
-): BankAnswer | null {
-  const norm = normalizeAnswer(raw);
-  if (norm.length < 2) return null;
-  const compact = stripArticle(norm);
-
-  let best: BankAnswer | null = null;
-  let bestLen = 0;
-
-  for (const entry of def.answers) {
-    for (const cand of candidatesFor(entry)) {
-      if (cand === norm || cand === compact) {
-        if (cand.length >= bestLen) {
-          best = entry;
-          bestLen = cand.length;
-        }
-      }
-    }
-  }
-
-  if (best) return best;
-
-  for (const entry of def.answers) {
-    for (const cand of candidatesFor(entry)) {
-      if (cand.length < 5) continue;
-      if (compact.includes(cand) || cand.includes(compact)) {
-        if (cand.length >= bestLen) {
-          best = entry;
-          bestLen = cand.length;
-        }
-      }
-    }
-  }
-
-  return best;
 }
 
 /** Points for a tier on a given prompt index (perfect day totals 100). */
