@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle full-screen daily
+### Shelfle full-screen daily — `8040e9a`
 - Renames Rare Shelf → **Shelfle**: full-viewport café theme, less copy, floating books + climbing stack
 - Rarity tiers as book puns: Dog-ear → Bookworm → Shelf Goblin → First Edition → Lost Folio
 - Hides club header/footer on `/daily`; nav label is Shelfle
