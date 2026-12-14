@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle answer banks + pixel bookshelf
+### Shelfle answer banks + pixel bookshelf — `96f1d89`
 - Historical / bookish prompts with curated multi-tier answer shelves (Dog-ear → Lost Folio)
 - Scoring matches known titles; after the run you can browse every valid answer
 - Pixel bookshelf stage, oversized answer box, pull-out book glow reveal by rarity
