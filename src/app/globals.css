@@ -193,7 +193,7 @@ a:hover {
     top: 0;
     bottom: 0;
     transform: none;
-    width: 4.75rem;
+    width: 5.75rem;
     height: 100vh;
     max-height: none;
     border-radius: 999px 0 0 999px;
@@ -224,8 +224,8 @@ a:hover {
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    gap: 1.25rem;
-    padding: 1.35rem 0.4rem 1.5rem;
+    gap: 1.75rem;
+    padding: 1.6rem 0.45rem 1.75rem;
     width: 100%;
     height: 100%;
     max-height: none;
@@ -236,9 +236,10 @@ a:hover {
     position: relative;
     writing-mode: horizontal-tb;
     transform: none;
-    padding: 0.65rem;
+    padding: 0.85rem;
     border-radius: 999px;
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--wood) 45%, var(--yellow));
+    border-width: 2.5px;
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--wood) 45%, var(--yellow));
   }
 
   .brand-mark-text {
@@ -248,10 +249,11 @@ a:hover {
   .brand-mark-icon {
     display: grid;
     place-items: center;
-    font-size: 1.55rem;
+    font-size: 2.15rem;
     line-height: 1;
-    width: 1.6rem;
-    height: 1.6rem;
+    width: 2.15rem;
+    height: 2.15rem;
+    filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--wood) 35%, transparent));
   }
 
   .site-nav.site-nav-desktop {
@@ -259,10 +261,10 @@ a:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
+    gap: 0.95rem;
     flex: 1;
     width: 100%;
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
     border: none;
     background: transparent;
     box-shadow: none;
@@ -272,10 +274,12 @@ a:hover {
   .nav-icon {
     display: grid;
     place-items: center;
-    font-size: 1.35rem;
+    font-size: 1.85rem;
     line-height: 1;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 2rem;
+    height: 2rem;
+    font-weight: 700;
+    filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--wood) 30%, transparent));
   }
 
   .nav-label {
@@ -296,16 +300,17 @@ a:hover {
     position: relative;
     display: grid;
     place-items: center;
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 3.55rem;
+    height: 3.55rem;
     padding: 0;
     border-radius: 999px;
-    border: 1.5px solid transparent;
-    background: color-mix(in srgb, var(--panel) 35%, transparent);
+    border: 2px solid color-mix(in srgb, var(--wood) 40%, transparent);
+    background: color-mix(in srgb, var(--panel) 72%, transparent);
     color: var(--ink);
     text-decoration: none;
     cursor: pointer;
     font: inherit;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--wood) 28%, var(--yellow));
   }
 
   .site-nav a.nav-icon-link:hover,
@@ -315,17 +320,18 @@ a:hover {
   .site-nav .nav-cta:hover,
   .brand-lockup:hover,
   .brand-lockup:focus-visible {
-    background: color-mix(in srgb, var(--yellow) 70%, var(--panel));
+    background: color-mix(in srgb, var(--yellow) 78%, var(--panel));
     border-color: var(--wood);
-    transform: scale(1.06);
+    transform: scale(1.1);
+    box-shadow: 3px 3px 0 var(--yellow-deep);
   }
 
   .site-nav .btn-primary.btn-compact.nav-icon-link {
-    width: 2.85rem;
-    height: 2.85rem;
+    width: 3.55rem;
+    height: 3.55rem;
     padding: 0;
     border-radius: 999px;
-    box-shadow: none;
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--wood) 28%, var(--yellow));
   }
 
   .site-nav form {
@@ -335,7 +341,7 @@ a:hover {
   }
 
   .site-nav .nav-button {
-    width: 2.85rem;
+    width: 3.55rem;
   }
 
   /* Hover tip to the left of the rail */
@@ -372,7 +378,7 @@ a:hover {
 
   .game-panel {
     padding-left: 0;
-    padding-right: 5.25rem;
+    padding-right: 6.25rem;
   }
 
   .site-footer {
