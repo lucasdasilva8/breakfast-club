@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Fix tap-to-rate + desktop side oval nav — *(pending)*
+### Fix tap-to-rate + desktop side oval nav — `7c7693a`
 - Rating saves more reliably (errors surface, bigger touch targets)
 - Desktop header becomes a tall translucent oval docked to the left
 
