@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle field distribution graph
+### Shelfle field distribution graph — `b9aa376`
 - End screen shows a score histogram for today’s finishes with your bucket marked
 - Rank / “beat X%” summary above the leaderboard list
 
