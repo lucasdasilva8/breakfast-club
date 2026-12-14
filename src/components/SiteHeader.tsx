@@ -13,9 +13,20 @@ export async function SiteHeader() {
 
   return (
     <header className="site-header">
+      <div className="site-header-rail" aria-hidden />
       <div className="site-header-inner">
-        <Link href="/" className="brand-mark">
-          Breakfast <span className="brand-accent">Club</span>
+        <Link href="/" className="brand-lockup">
+          <span className="brand-spines" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="brand-lockup-text">
+            <span className="brand-kicker">Morning reading circle</span>
+            <span className="brand-mark">
+              Breakfast <span className="brand-accent">Club</span>
+            </span>
+          </span>
         </Link>
         <MobileNav
           signedIn={Boolean(session?.user)}
@@ -23,6 +34,7 @@ export async function SiteHeader() {
           signOutAction={signOutAction}
         />
       </div>
+      <div className="site-header-ledge" aria-hidden />
     </header>
   );
 }

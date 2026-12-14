@@ -9,11 +9,15 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
+### Unique club header + restored hero title — *(pending)*
+- Header becomes a cafe marquee: wood rails, brand plaque with mini book spines, ticket-style nav
+- Restored fuller hero title / lede / support / points; removed Browse → Chapter → Friends chips
+
 ### Friends, richer profiles, livelier How it works — `edb5703`
 - Add friends (search, request/accept), public `/readers/[id]` profiles
 - Caption, favorite book, currently reading, “likes to talk about,” cheer a friend’s read
 - Nav **Friends**; profile edit on `/me`; comment names link to profiles
-- How it works becomes a 4-stop interactive track; hero shows Browse → Chapter → Friends
+- How it works becomes a 4-stop interactive track
 
 ### Cozier bookworm / cafe look — `b6024a8`
 - Kept sunshine yellow; added library wood, amber, and leather accents

@@ -188,25 +188,39 @@ export default async function HomePage() {
     <>
       <section className="hero hero-split">
         <div className="hero-copy">
+          <p className="hero-eyebrow">A chapter-by-chapter reading circle</p>
           <h1 className="hero-brand">Breakfast Club.</h1>
           <p className="hero-lede">
-            Chapter notes with other readers.
+            Read on your own schedule. Meet in the margins — leave notes,
+            reply chapter by chapter, and keep a quiet library of what you’re
+            reading.
           </p>
-          <div className="hero-flow" aria-hidden>
-            <span>Browse</span>
-            <span>→</span>
-            <span>Chapter</span>
-            <span>→</span>
-            <span>Friends</span>
-          </div>
+          <p className="hero-support">
+            No book text hosted here. Bring your copy, find the chapter you’re
+            on, and talk with fellow readers.
+          </p>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
-              Browse books
+              Browse popular books →
             </Link>
-            <a href="#how-it-works" className="hero-how-link">
-              How it works
-            </a>
+            {signedIn ? (
+              <Link href="/library" className="btn-secondary">
+                My library
+              </Link>
+            ) : (
+              <Link href="/login" className="btn-secondary">
+                Join the club
+              </Link>
+            )}
           </div>
+          <ul className="hero-points">
+            <li>Scroll the shelf</li>
+            <li>Chapter forums</li>
+            <li>Quiet spoiler care</li>
+          </ul>
+          <a href="#how-it-works" className="hero-how-link hero-how-under">
+            How it works
+          </a>
         </div>
         <div className="hero-visual" aria-hidden={heroCovers.length === 0}>
           <div className="cover-stack">
