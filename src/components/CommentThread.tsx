@@ -1,5 +1,6 @@
 import { deleteComment } from "@/lib/actions";
 import { CommentForm } from "@/components/CommentForm";
+import { hasExampleNotes, isExampleNoteEmail } from "@/lib/examples";
 
 type CommentNode = {
   id: string;
@@ -60,15 +61,19 @@ function CommentItem({
 }) {
   const displayName = comment.user.name || comment.user.email || "Reader";
   const where = locationLabel(comment.location);
+  const isExample = isExampleNoteEmail(comment.user.email);
 
   return (
-    <article className={`comment-item depth-${Math.min(depth, 3)}`}>
+    <article
+      className={`comment-item depth-${Math.min(depth, 3)}${isExample ? " example-note" : ""}`}
+    >
       <div className="comment-avatar" aria-hidden>
         {initials(displayName)}
       </div>
       <div className="comment-main">
         <header className="comment-meta">
           <strong>{displayName}</strong>
+          {isExample ? <span className="example-pill">Example</span> : null}
           {where ? <span className="anchor-pill">{where}</span> : null}
           <time dateTime={comment.createdAt.toISOString()}>
             {formatDate(comment.createdAt)}
@@ -164,12 +169,21 @@ export function CommentThread(props: Props) {
     );
   }
 
+  const showExampleDisclaimer = hasExampleNotes(props.comments);
+
   return (
     <div className="comment-thread">
       <p className="comment-thread-count">
         {props.comments.length} note{props.comments.length === 1 ? "" : "s"} in
         this chapter
       </p>
+      {showExampleDisclaimer ? (
+        <p className="example-disclaimer" role="note">
+          Some notes here are <strong>examples</strong> we planted so empty
+          chapters don’t feel silent — they’re labeled, and real club notes sit
+          beside them once you post.
+        </p>
+      ) : null}
       {tree.map((c) => (
         <CommentItem key={c.id} comment={c} {...props} />
       ))}

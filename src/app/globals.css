@@ -669,7 +669,8 @@ main {
   border-radius: 2px;
 }
 
-.anchor-pill {
+.anchor-pill,
+.example-pill {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -678,6 +679,27 @@ main {
   border: 1px solid var(--game-frame);
   background: color-mix(in srgb, var(--yellow) 28%, var(--panel));
   border-radius: 999px;
+}
+
+.example-pill {
+  background: color-mix(in srgb, var(--moss) 18%, var(--panel));
+  color: var(--moss-deep);
+}
+
+.example-disclaimer {
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1.5px dashed color-mix(in srgb, var(--moss) 45%, var(--rule));
+  background: color-mix(in srgb, var(--moss) 10%, var(--panel));
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  border-radius: 3px;
+}
+
+.comment-item.example-note {
+  opacity: 0.96;
 }
 
 .comment-quote {

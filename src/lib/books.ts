@@ -417,11 +417,13 @@ export type MarginPreview = {
   chapterTitle: string;
   chapterId: string;
   noteCount: number;
+  hasExamples: boolean;
   notes: {
     id: string;
     body: string;
     author: string;
     createdAt: Date;
+    isExample: boolean;
   }[];
 };
 
@@ -452,18 +454,23 @@ export async function getMarginNotePreview(): Promise<MarginPreview | null> {
       });
       if (!chapter?.comments.length) continue;
 
+      const { isExampleNoteEmail } = await import("@/lib/examples");
+      const notes = chapter.comments.map((c) => ({
+        id: c.id,
+        body: c.body,
+        author: c.user.name || c.user.email || "Reader",
+        createdAt: c.createdAt,
+        isExample: isExampleNoteEmail(c.user.email),
+      }));
+
       return {
         bookTitle: chapter.book.title,
         workId: chapter.book.openLibraryWorkId,
         chapterTitle: chapter.title,
         chapterId: chapter.id,
         noteCount: g._count._all,
-        notes: chapter.comments.map((c) => ({
-          id: c.id,
-          body: c.body,
-          author: c.user.name || c.user.email || "Reader",
-          createdAt: c.createdAt,
-        })),
+        hasExamples: notes.some((n) => n.isExample),
+        notes,
       };
     }
     return null;

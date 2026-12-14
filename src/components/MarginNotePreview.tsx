@@ -38,6 +38,13 @@ export function MarginNotePreview({ preview }: Props) {
         </Link>
       </div>
 
+      {preview.hasExamples ? (
+        <p className="example-disclaimer" role="note">
+          Includes <strong>example notes</strong> so new visitors can see how
+          chapter talk looks.
+        </p>
+      ) : null}
+
       <ul className="margin-preview-list">
         {preview.notes.map((note) => (
           <li key={note.id} className="margin-preview-note">
@@ -47,6 +54,9 @@ export function MarginNotePreview({ preview }: Props) {
             <div>
               <p className="comment-meta">
                 <strong>{note.author}</strong>
+                {note.isExample ? (
+                  <span className="example-pill">Example</span>
+                ) : null}
               </p>
               <p className="comment-body">{note.body}</p>
             </div>
