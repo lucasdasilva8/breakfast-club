@@ -1,0 +1,107 @@
+# Breakfast Club — change log
+
+Short running notes of what shipped and why. Newest first.
+
+To **backtrack** a change: find the commit under an entry, then  
+`git log --oneline` / `git show <hash>` / `git revert <hash>` (or check out an older commit locally).
+
+---
+
+## 2026-12-13
+
+### Homepage simpler for return visits — `afa5bab`
+- Hero cut down to brand + one line + Browse / How it works
+- Product story moved into nav (Browse, Chapters, Library, Suggest, How it works)
+- Cover collage bigger, lighter, takes more of the first screen
+- Shelf blurbs shortened
+
+### User data survives app updates — `082015e`
+- Switched production off ephemeral SQLite onto Render Postgres
+- Blueprint adds `breakfast-club-db`; start uses `prisma migrate deploy`
+- Local setup uses Docker Postgres (see README)
+- Note: free Render Postgres still expires after ~30 days unless upgraded
+
+### My Library fuller — `8adbc15`
+- Add-book CTAs that go to Browse
+- Side “reading map” of themes from shelves + ratings
+- CSV import collapsed into a small side panel
+
+### Browse-first popular shelves — `063096a`
+- Homepage popular rail you can scroll
+- Search page opens as Browse on popular titles + genre chips
+
+### Phone layout — `5149cbf`
+- Mobile nav and spacing so the club works cleanly on small screens
+
+### Example note labels — `f7ec4c2`
+- Seeded margin notes marked as examples so they aren’t confused with real users
+
+### Spoiler shields, anchors, buddy reads, CSV — `25d914a`
+- Chapter spoiler locks based on reading progress
+- Beginning / Middle / End anchors (+ optional quote) on notes
+- Community-editable chapter lists
+- Buddy Read invite links + notifications
+- Goodreads / StoryGraph CSV import into Library
+
+### Seed notes + new catalog books — `d1276ae`
+- Starter margin conversations on deploy when the DB is empty
+- Newly added / searched books show up on home shelves
+
+### Genres, blurbs, shelf dedupe — `f2ba607`
+- Curated club genres instead of noisy Open Library tags
+- Cleaner blurbs; homepage shelves avoid repeating the same title
+
+### Covers + search/login polish — `e631f5d`
+- Same-origin cover proxy (fixes CDN hotlink 403s)
+- Search filters and login cleanup
+
+### Wider UI, richer book/chapter pages — `1fd91e4`
+- Full-width layout
+- Stronger book hubs and chapter threads
+
+### Ratings + auth hardening; plants removed — `db1b8c0`
+- Beli-style ratings
+- Password / rate-limit / security headers polish
+- Side garden plants removed
+
+### Ratings + club suggestions — `4a17d12`
+- Book ratings and “club suggests” shelf
+
+### Game-stage look — `b6d045b`
+- Warm yellow game chrome (plants added here; later removed)
+
+### Seed popular books — `e8bbae6`
+- Script to pull well-known titles into the catalog
+
+### Forums — `dcce791`
+- Genre boards + user-created forums
+
+### Yellow join/sign-in refresh — `0badf8e`
+- Visual refresh and working join / sign-in
+
+### Render Blueprint — `5637e7d`
+- Public deploy path via Render + GitHub (originally SQLite browse demo)
+
+### Rebrand + denser home — `d5ed50e` (+ hero cover fixes `79798d2`–`fd69a64`)
+- Leaf & Margin → Breakfast Club
+- Hero cover collage fills mid-width screens
+
+### MVP close-out — `9d4e292`
+- Profile page, scroll reveal, safer book create
+
+### Initial MVP — `d99a29e`
+- Chapter forums, personal library, home discovery (as Leaf & Margin)
+
+---
+
+## How to add a new entry
+
+When you ship something meaningful, add a block at the **top** of the dated section (or a new date):
+
+```md
+### Short plain title — `commitHash`
+- What changed in everyday language
+- Anything someone might need when rolling back
+```
+
+Keep it short. Commit message = detail; this file = the gist.

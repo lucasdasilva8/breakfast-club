@@ -62,6 +62,10 @@ If you already have a Blueprint from the old SQLite setup, sync/update it so Ren
 - **Production:** Render Postgres from the Blueprint (`fromDatabase` → `DATABASE_URL`). Schema updates apply with `prisma migrate deploy` on boot; catalog seed only fills empty tables.
 - **Why not SQLite on Render?** The free web filesystem is ephemeral — every redeploy wiped `prod.db`, including signed-up users.
 
+## Change log
+
+See [CHANGELOG.md](./CHANGELOG.md) for a short running history of what shipped (with commit hashes for backtracking).
+
 ## Stack
 
 Next.js (App Router), Prisma, Auth.js, Open Library API, Tailwind CSS, PostgreSQL.
