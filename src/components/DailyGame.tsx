@@ -221,6 +221,7 @@ export function DailyGame({
       fd.set("displayName", displayName);
       fd.set("promptIndex", String(current.index));
       fd.set("answer", text);
+      if (timedOut) fd.set("timedOut", "1");
 
       const pull = pickPullTarget(
         (current.index + 1) * 9973 + text.length * 131 + Date.now() % 97
@@ -230,13 +231,23 @@ export function DailyGame({
         const result = await submitDailyAnswer(fd);
         submittingRef.current = false;
         if (!result.ok) {
-          setError(result.message || "Couldn’t save that.");
+          setError(
+            result.message ||
+              (result.retry
+                ? "Not on this shelf — try another title."
+                : "Couldn’t save that.")
+          );
+          // Keep the prompt + timer; select text so they can overwrite quickly
+          window.setTimeout(() => {
+            inputRef.current?.focus();
+            inputRef.current?.select();
+          }, 40);
           return;
         }
         const matched = Boolean(result.matchedTitle);
         const title =
           result.matchedTitle ||
-          (timedOut && text === "timed out" ? "Timed out" : text);
+          (timedOut ? "Timed out" : text);
         const nextAnswers = [
           ...answers,
           {
@@ -284,6 +295,7 @@ export function DailyGame({
           }, 1200 + climbIntensity(tier) * 600);
         }
         setDraft("");
+        setError(null);
         try {
           localStorage.setItem(DISPLAY_KEY, displayName.slice(0, 24));
         } catch {
@@ -506,6 +518,10 @@ export function DailyGame({
           <ol>
             <li>Seven prompts today — same for everyone. Enter to pull.</li>
             <li>Wide open shelves: curated hits, autocorrect, plus real catalog matches.</li>
+            <li>
+              Wrong titles stay misshelved — keep guessing until one lands or the
+              25s runs out.
+            </li>
             <li>
               Same rarity = same points every prompt. Dog-ear 12 → Lost Folio{" "}
               {MAX_ANSWER_POINTS} (points = meters).

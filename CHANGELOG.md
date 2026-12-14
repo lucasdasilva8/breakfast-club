@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle: misshelved must retry
+- Invalid answers no longer advance the prompt — keep trying until a hit or the timer ends
+- Timeout still records a miss and moves on
+
 ### Platform hygiene: timer, names, friends, Shelfle validator, architecture map — `3d5b226`
 - Shelfle timer no longer resets when it hits 0 (submit via ref; effect deps fixed)
 - Public nickname / display-name profanity filter

@@ -1045,6 +1045,8 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   totalScore?: number;
   finished?: boolean;
   promptIndex?: number;
+  /** True when the answer wasn’t accepted and the player should try again. */
+  retry?: boolean;
 }> {
   const playerKey = formData.get("playerKey")?.toString() || "";
   const nameCheck = cleanPublicName(
@@ -1057,7 +1059,13 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   }
   const displayName = nameCheck.value;
   const promptIndex = Number(formData.get("promptIndex"));
-  const answerRaw = sanitizeUserText(formData.get("answer")?.toString() || "", 80);
+  const timedOut =
+    formData.get("timedOut")?.toString() === "1" ||
+    formData.get("timedOut")?.toString() === "true";
+  let answerRaw = sanitizeUserText(formData.get("answer")?.toString() || "", 80);
+  if (timedOut && answerRaw.length < 2) {
+    answerRaw = "timed out";
+  }
 
   if (!PLAYER_KEY_RE.test(playerKey)) {
     return { ok: false, message: "Missing player key — refresh and try again." };
@@ -1133,6 +1141,17 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   }
 
   const resolved = await validateShelfleAnswer(def, answerRaw);
+
+  // Misshelved is not a successful pull — keep the same prompt until time runs out
+  if (!resolved && !timedOut) {
+    return {
+      ok: false,
+      retry: true,
+      message: "Not on this shelf — try another title.",
+      promptIndex,
+    };
+  }
+
   const scored = resolved
     ? scoreMatched(resolved.tier, promptIndex)
     : { tier: "common" as const, points: 0 };
