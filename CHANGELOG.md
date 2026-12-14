@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Right-side full-height symbol nav — *(pending)*
+### Right-side full-height symbol nav — `39715ca`
 - Desktop rail moves to the right and spans the full window height
 - Nav items (and logo) are symbols; hover/focus shows what they do
 
