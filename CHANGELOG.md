@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Friends, richer profiles, livelier How it works — *(this deploy)*
+### Friends, richer profiles, livelier How it works — `edb5703`
 - Add friends (search, request/accept), public `/readers/[id]` profiles
 - Caption, favorite book, currently reading, “likes to talk about,” cheer a friend’s read
 - Nav **Friends**; profile edit on `/me`; comment names link to profiles
