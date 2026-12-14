@@ -96,7 +96,7 @@ export default async function HomePage() {
     ...clubSuggestedRaw,
     ...fromSpotlight,
   ];
-  const heroCovers = takeDistinctBooks(heroPool, used, 4);
+  const heroCovers = takeDistinctBooks(heroPool, used, 6);
 
   // Popular browse rail can overlap the hero visually; later shelves stay distinct.
   const browseRail = popularBrowse.slice(0, 14).map((book) => ({
@@ -187,36 +187,18 @@ export default async function HomePage() {
     <>
       <section className="hero hero-split">
         <div className="hero-copy">
-          <p className="hero-eyebrow">A chapter-by-chapter reading circle</p>
           <h1 className="hero-brand">Breakfast Club.</h1>
           <p className="hero-lede">
-            Read on your own schedule. Meet in the margins — leave notes,
-            reply chapter by chapter, and keep a quiet library of what you’re
-            reading.
-          </p>
-          <p className="hero-support">
-            No book text hosted here. Bring your copy, find the chapter you’re
-            on, and talk with fellow readers.
+            Chapter notes with other readers.
           </p>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
-              Browse popular books →
+              Browse books
             </Link>
-            {signedIn ? (
-              <Link href="/library" className="btn-secondary">
-                My library
-              </Link>
-            ) : (
-              <Link href="/login" className="btn-secondary">
-                Join the club
-              </Link>
-            )}
+            <a href="#how-it-works" className="hero-how-link">
+              How it works
+            </a>
           </div>
-          <ul className="hero-points">
-            <li>Scroll the shelf</li>
-            <li>Chapter forums</li>
-            <li>Quiet spoiler care</li>
-          </ul>
         </div>
         <div className="hero-visual" aria-hidden={heroCovers.length === 0}>
           <div className="cover-stack">
@@ -224,12 +206,12 @@ export default async function HomePage() {
               <Link
                 key={book.id || book.openLibraryWorkId}
                 href={`/books/${book.openLibraryWorkId}`}
-                className={`cover-stack-item cover-stack-${i + 1}`}
+                className={`cover-stack-item cover-stack-${(i % 4) + 1}`}
               >
                 <BookCover
                   title={book.title}
                   coverUrl={book.coverUrl}
-                  size="lg"
+                  size="hero"
                 />
               </Link>
             ))}
@@ -243,11 +225,8 @@ export default async function HomePage() {
             <section className="section" id="browse-popular">
               <div className="section-head">
                 <div>
-                  <h2>Browse popular books</h2>
-                  <p className="section-intro">
-                    Scroll through well-loved titles — tap a cover to read the
-                    blurb, genres, and chapter list.
-                  </p>
+                  <h2>Popular books</h2>
+                  <p className="section-intro">Tap a cover to open it.</p>
                 </div>
                 <Link href="/search" className="btn-secondary">
                   Full shelf →
@@ -263,11 +242,8 @@ export default async function HomePage() {
             <section className="section" id="this-week">
               <div className="section-head">
                 <div>
-                  <h2>Top commented this week</h2>
-                  <p className="section-intro">
-                    Books gathering the most margin notes in the last seven
-                    days.
-                  </p>
+                  <h2>Busy this week</h2>
+                  <p className="section-intro">Most chapter notes lately.</p>
                 </div>
                 <Link href="/search" className="btn-secondary">
                   Browse all →
@@ -279,29 +255,20 @@ export default async function HomePage() {
         ) : null}
 
         <Reveal>
-          <section className="section values-section">
-            <h2>How the club works</h2>
+          <section className="section values-section" id="how-it-works">
+            <h2>How it works</h2>
             <div className="values-grid">
               <article>
-                <h3>Read alone</h3>
-                <p>
-                  Keep your own pace and edition. We never host the book text —
-                  only the conversation around it.
-                </p>
+                <h3>Browse a book</h3>
+                <p>Pick a title. We don’t host the text — use your own copy.</p>
               </article>
               <article>
-                <h3>Talk by chapter</h3>
-                <p>
-                  Each chapter is its own quiet forum. Leave a note, reply to
-                  others, and stay spoiler-kind.
-                </p>
+                <h3>Open a chapter</h3>
+                <p>Leave a note or reply. Spoilers stay behind chapter locks.</p>
               </article>
               <article>
-                <h3>Log your shelf</h3>
-                <p>
-                  Want to read, currently reading, finished — jump back to the
-                  chapter you’re on in one click.
-                </p>
+                <h3>Save your shelf</h3>
+                <p>Want / reading / finished — jump back when you’re ready.</p>
               </article>
             </div>
             {marginPreview ? (
@@ -316,10 +283,7 @@ export default async function HomePage() {
               <div className="section-head">
                 <div>
                   <h2>Club suggests</h2>
-                  <p className="section-intro">
-                    What members are tipping others to read — and titles earning
-                    the warmest ratings.
-                  </p>
+                  <p className="section-intro">Member tips and top ratings.</p>
                 </div>
                 <Link href="/suggest" className="btn-secondary">
                   All suggestions →
@@ -333,11 +297,8 @@ export default async function HomePage() {
             <section className="section" id="start-reading">
               <div className="section-head">
                 <div>
-                  <h2>Start reading with us</h2>
-                  <p className="section-intro">
-                    A quiet shelf of widely loved titles — open one, leave the
-                    first margin note, and set the table for the club.
-                  </p>
+                  <h2>Start here</h2>
+                  <p className="section-intro">Good first books for the club.</p>
                 </div>
                 <Link href="/search" className="btn-secondary">
                   Browse the shelf →
@@ -354,10 +315,7 @@ export default async function HomePage() {
               <div className="section-head">
                 <div>
                   <h2>For you</h2>
-                  <p className="section-intro">
-                    Picks drawn from your library and recent discussion — none
-                    of these repeat the shelves above.
-                  </p>
+                  <p className="section-intro">Based on your shelf.</p>
                 </div>
                 <Link href="/library" className="btn-secondary">
                   My library →
@@ -374,9 +332,7 @@ export default async function HomePage() {
               <div className="section-head">
                 <div>
                   <h2>Want to read</h2>
-                  <p className="section-intro">
-                    Fresh titles ready to open — add any of them to your library.
-                  </p>
+                  <p className="section-intro">Add any of these to your library.</p>
                 </div>
                 <Link href="/search" className="btn-secondary">
                   Search more →
@@ -392,11 +348,8 @@ export default async function HomePage() {
             <section className="section" id="guest-picks">
               <div className="section-head">
                 <div>
-                  <h2>More from the shelf</h2>
-                  <p className="section-intro">
-                    A second quiet row of titles — sign in later to get picks
-                    from your own reading log.
-                  </p>
+                  <h2>More books</h2>
+                  <p className="section-intro">Sign in later for personal picks.</p>
                 </div>
                 <Link href="/login" className="btn-secondary">
                   Join the club →
@@ -413,10 +366,7 @@ export default async function HomePage() {
               <div className="section-head">
                 <div>
                   <h2>New on the shelf</h2>
-                  <p className="section-intro">
-                    Freshly added titles — including books someone just opened
-                    from search. They show up here for the whole club.
-                  </p>
+                  <p className="section-intro">Just added.</p>
                 </div>
                 <Link href="/search?sort=newest" className="btn-secondary">
                   Newest first →

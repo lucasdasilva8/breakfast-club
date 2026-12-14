@@ -12,10 +12,10 @@ type Props = {
 
 const LINKS = [
   { href: "/search", label: "Browse" },
-  { href: "/forums", label: "Forums" },
-  { href: "/suggest", label: "Suggest" },
+  { href: "/forums", label: "Chapters" },
   { href: "/library", label: "Library" },
-  { href: "/top", label: "Top" },
+  { href: "/suggest", label: "Suggest" },
+  { href: "/#how-it-works", label: "How it works" },
 ] as const;
 
 export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
@@ -43,11 +43,7 @@ export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
     <>
       <nav className="site-nav site-nav-desktop" aria-label="Main">
         {LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={link.href === "/top" ? "nav-muted" : undefined}
-          >
+          <Link key={link.href} href={link.href}>
             {link.label}
           </Link>
         ))}
