@@ -975,6 +975,9 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   tier?: string;
   tierLabel?: string;
   matchedTitle?: string | null;
+  autocorrected?: boolean;
+  typed?: string | null;
+  source?: string;
   totalScore?: number;
   finished?: boolean;
   promptIndex?: number;
@@ -1004,13 +1007,13 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   const {
     DAILY_PROMPT_COUNT,
     ensureShelfleDay,
-    matchBankAnswer,
     normalizeAnswer,
     promptDefForDaily,
     scoreMatched,
     todayUtcDate,
     tierLabel,
   } = await import("@/lib/daily-game");
+  const { resolveShelfleAnswer } = await import("@/lib/shelfle-resolve");
   const date = todayUtcDate();
   const day = await ensureShelfleDay(date);
   const prompts = day.prompts;
@@ -1034,7 +1037,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   });
 
   if (play?.finished) {
-    return { ok: false, message: "You already finished today’s five." };
+    return { ok: false, message: "You already finished today’s Shelfle." };
   }
 
   if (play?.answers.some((a) => a.promptIndex === promptIndex)) {
@@ -1060,22 +1063,22 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     });
   }
 
-  const matched = matchBankAnswer(def, answerRaw);
-  const scored = matched
-    ? scoreMatched(matched.tier, promptIndex)
+  const resolved = await resolveShelfleAnswer(def, answerRaw);
+  const scored = resolved
+    ? scoreMatched(resolved.tier, promptIndex)
     : { tier: "common" as const, points: 0 };
-  const tierKey = matched ? matched.tier : ("miss" as const);
+  const tierKey = resolved ? resolved.tier : ("miss" as const);
 
   await prisma.dailyAnswer.create({
     data: {
       playId: play.id,
       promptIndex,
-      answerNorm: matched
-        ? normalizeAnswer(matched.title)
+      answerNorm: resolved
+        ? normalizeAnswer(resolved.title)
         : answerNorm,
-      answerRaw: matched ? matched.title : answerRaw,
+      answerRaw: resolved ? resolved.title : answerRaw,
       points: scored.points,
-      tier: matched ? matched.tier : "miss",
+      tier: resolved ? resolved.tier : "miss",
     },
   });
 
@@ -1094,9 +1097,12 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   return {
     ok: true,
     points: scored.points,
-    tier: matched ? matched.tier : "miss",
+    tier: resolved ? resolved.tier : "miss",
     tierLabel: tierLabel(tierKey),
-    matchedTitle: matched?.title ?? null,
+    matchedTitle: resolved?.title ?? null,
+    autocorrected: Boolean(resolved?.autocorrected),
+    typed: resolved?.typed ?? null,
+    source: resolved?.source,
     totalScore: updated.totalScore,
     finished,
     promptIndex,

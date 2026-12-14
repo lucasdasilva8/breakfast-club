@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle open shelves + autocorrect (Krillion-style)
+- Accepts far more titles via Open Library when they fit the prompt
+- Rarity from familiarity (popular → Dog-ear, obscure → Lost Folio)
+- Autocorrects near-miss spellings and shows “corrected from …”
+
 ### Shelfle smarter matching + wider answer shelves — `0c8ac2a`
 - Fuzzy / alias matching (apostrophes, typos, “by author”, series titles)
 - Much larger accepted-answer banks (~20+ titles per prompt on average)

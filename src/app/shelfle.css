@@ -1087,6 +1087,15 @@ body:has(.shelfle-root) main {
   color: #1a120c;
 }
 
+.shelfle-pull-fix {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #5c4028;
+  opacity: 0.85;
+}
+
 .shelfle-pull-pts {
   margin: 0;
   font-family: var(--font-shelfle);

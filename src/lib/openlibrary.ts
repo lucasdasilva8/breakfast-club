@@ -51,6 +51,49 @@ export async function searchBooks(query: string, limit = 20) {
   return data.docs.filter((d) => d.key?.includes("/works/"));
 }
 
+export type RichSearchDoc = OpenLibraryDoc & {
+  edition_count?: number;
+  ratings_count?: number;
+  ratings_average?: number;
+  want_to_read_count?: number;
+  language?: string[];
+  place?: string[];
+  person?: string[];
+};
+
+/** Richer search for Shelfle open-answer validation + familiarity tiers. */
+export async function searchBooksRich(query: string, limit = 12) {
+  const url = new URL(`${OL}/search.json`);
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set(
+    "fields",
+    [
+      "key",
+      "title",
+      "author_name",
+      "cover_i",
+      "subject",
+      "place",
+      "person",
+      "language",
+      "number_of_pages_median",
+      "first_publish_year",
+      "edition_count",
+      "ratings_count",
+      "ratings_average",
+      "want_to_read_count",
+    ].join(",")
+  );
+
+  const res = await fetch(url.toString(), {
+    next: { revalidate: 1800 },
+  });
+  if (!res.ok) throw new Error("Open Library search failed");
+  const data = (await res.json()) as { docs: RichSearchDoc[] };
+  return (data.docs || []).filter((d) => d.key?.includes("/works/") && d.title);
+}
+
 export async function fetchWork(workId: string) {
   const res = await fetch(`${OL}/works/${workId}.json`, {
     next: { revalidate: 86400 },

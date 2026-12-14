@@ -101,6 +101,8 @@ type Reveal = {
   points: number;
   title: string;
   matched: boolean;
+  autocorrected?: boolean;
+  typed?: string | null;
   originX: number;
   originY: number;
   pullRow: number;
@@ -238,6 +240,8 @@ export function DailyGame({
           points: result.points || 0,
           title,
           matched,
+          autocorrected: Boolean(result.autocorrected),
+          typed: result.typed || null,
           originX: pull.x,
           originY: pull.y,
           pullRow: pull.row,
@@ -376,6 +380,9 @@ export function DailyGame({
             <div className="shelfle-pull-cover">
               <p className="shelfle-pull-tier">{reveal.label}</p>
               <h2 className="shelfle-pull-title">{reveal.title}</h2>
+              {reveal.autocorrected && reveal.typed ? (
+                <p className="shelfle-pull-fix">corrected from “{reveal.typed}”</p>
+              ) : null}
               <p className="shelfle-pull-pts">
                 {reveal.matched ? `+${reveal.points}` : "not on the shelf"}
               </p>
@@ -404,7 +411,7 @@ export function DailyGame({
             <span>E</span>
           </h1>
           <p className="shelfle-tag">
-            7 prompts · 25s each · score out of {PERFECT_SCORE}
+            7 prompts · 25s each · open shelves · /{PERFECT_SCORE}
           </p>
           <button
             type="button"
@@ -435,8 +442,8 @@ export function DailyGame({
           <h2>How to play</h2>
           <ol>
             <li>Seven prompts today — same for everyone. Enter to pull.</li>
-            <li>Only books on today’s shelf score. Perfect run = {PERFECT_SCORE}.</li>
-            <li>Rarer pulls climb the ladder higher (and harder).</li>
+            <li>Wide open shelves: curated hits, autocorrect, plus real catalog matches.</li>
+            <li>Familiar titles score lower; obscure ones climb higher. Perfect = {PERFECT_SCORE}.</li>
           </ol>
           <div className="shelfle-tiers-legend">
             <span className="tier-common">Dog-ear</span>
