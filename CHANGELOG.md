@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Shelfle full-bleed shelves + fireflies
+### Shelfle full-bleed shelves + fireflies — `dff1660`
 - Bookshelf wall fills the whole game backdrop (denser rows, edge to edge)
 - Soft drifting fireflies for café-night ambiance
 
