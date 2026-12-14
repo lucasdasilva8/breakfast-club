@@ -13,8 +13,11 @@ import {
 import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
 import {
   MAX_ANSWER_POINTS,
+  PERFECT_SCORE,
   climbIntensity,
   metersForTier,
+  scoreDistribution,
+  scorePercentile,
   type CatalogTierGroup,
   type DailyPrompt,
 } from "@/lib/daily-game";
@@ -25,6 +28,12 @@ type PriorAnswer = {
   answerRaw: string;
   points: number;
   tier: string;
+};
+
+type BoardRow = {
+  displayName: string;
+  totalScore: number;
+  playerKey: string;
 };
 
 type Catalog = {
@@ -41,7 +50,7 @@ type Props = {
   initialAnswers: PriorAnswer[];
   initialScore: number;
   initialFinished: boolean;
-  leaderboard: { displayName: string; totalScore: number; playerKey: string }[];
+  leaderboard: BoardRow[];
 };
 
 const PLAYER_KEY = "bc-daily-player";
@@ -101,6 +110,16 @@ type Reveal = {
   pullIndex: number;
 };
 
+function upsertBoard(
+  rows: BoardRow[],
+  next: BoardRow
+): BoardRow[] {
+  const without = rows.filter((r) => r.playerKey !== next.playerKey);
+  return [...without, next].sort(
+    (a, b) => b.totalScore - a.totalScore || a.displayName.localeCompare(b.displayName)
+  );
+}
+
 export function DailyGame({
   date,
   shelfNumber,
@@ -109,7 +128,7 @@ export function DailyGame({
   initialAnswers,
   initialScore,
   initialFinished,
-  leaderboard,
+  leaderboard: initialBoard,
 }: Props) {
   const [phase, setPhase] = useState<"splash" | "play" | "how">(
     initialFinished || initialAnswers.length ? "play" : "splash"
@@ -130,6 +149,7 @@ export function DailyGame({
   const [timerKey, setTimerKey] = useState(0);
   const [climbPulse, setClimbPulse] = useState(0);
   const [climbTier, setClimbTier] = useState<string | null>(null);
+  const [board, setBoard] = useState<BoardRow[]>(initialBoard);
 
   const draftRef = useRef(draft);
   const submittingRef = useRef(false);
@@ -150,6 +170,7 @@ export function DailyGame({
     let cancelled = false;
     loadDailyPlay(key).then((state) => {
       if (cancelled) return;
+      if (state.leaderboard?.length) setBoard(state.leaderboard);
       if (state.answers.length) {
         setAnswers(state.answers);
         setPhase("play");
@@ -225,6 +246,18 @@ export function DailyGame({
         setAnswers(nextAnswers);
         setScore(result.totalScore || 0);
         setFinished(Boolean(result.finished));
+        if (result.finished) {
+          setBoard((prev) =>
+            upsertBoard(prev, {
+              playerKey,
+              displayName: displayName.slice(0, 24) || "Reader",
+              totalScore: result.totalScore || 0,
+            })
+          );
+          loadDailyPlay(playerKey).then((state) => {
+            if (state.leaderboard?.length) setBoard(state.leaderboard);
+          });
+        }
         const tier = result.tier || "miss";
         setReveal({
           tier,
@@ -266,6 +299,24 @@ export function DailyGame({
       startTransition,
     ]
   );
+
+  const fieldStats = useMemo(() => {
+    const scores = board.map((r) => r.totalScore);
+    const yours =
+      finished && playerKey
+        ? board.find((r) => r.playerKey === playerKey)?.totalScore ?? score
+        : score;
+    const withYou =
+      finished && playerKey && !board.some((r) => r.playerKey === playerKey)
+        ? [...scores, yours]
+        : scores;
+    const dist = scoreDistribution(withYou, PERFECT_SCORE, 7);
+    const pct = scorePercentile(withYou.length ? withYou : [yours], yours);
+    const yourBucket = dist.buckets.findIndex(
+      (b) => yours >= b.min && yours <= b.max
+    );
+    return { dist, pct, yourBucket, yours, n: withYou.length };
+  }, [board, finished, playerKey, score]);
 
   // 25s round timer while actively answering
   useEffect(() => {
@@ -630,27 +681,82 @@ export function DailyGame({
               ) : null}
 
               <aside className="shelfle-board">
-                <h3>Today</h3>
-                {leaderboard.length ? (
-                  <ol>
-                    {leaderboard.slice(0, 8).map((row, i) => (
-                      <li
-                        key={row.playerKey}
-                        className={
-                          row.playerKey === playerKey ? "you" : undefined
-                        }
-                      >
-                        <span>{i + 1}</span>
-                        <span>
-                          {row.displayName}
-                          {row.playerKey === playerKey ? " · you" : ""}
-                        </span>
-                        <strong>{row.totalScore}</strong>
-                      </li>
-                    ))}
-                  </ol>
+                <h3>Today’s field</h3>
+                {fieldStats.n ? (
+                  <>
+                    <p className="shelfle-dist-summary">
+                      {finished ? (
+                        <>
+                          You’re #{fieldStats.pct.rank} of {fieldStats.pct.total}
+                          {" · "}
+                          beat {fieldStats.pct.beatPct}%
+                          {" · "}
+                          {fieldStats.yours} pts
+                        </>
+                      ) : (
+                        <>{fieldStats.n} finishes so far</>
+                      )}
+                    </p>
+                    <div
+                      className="shelfle-dist"
+                      role="img"
+                      aria-label="Score distribution for today’s Shelfle"
+                    >
+                      <div className="shelfle-dist-bars">
+                        {fieldStats.dist.buckets.map((b, i) => {
+                          const peak = Math.max(
+                            1,
+                            ...fieldStats.dist.buckets.map((x) => x.count)
+                          );
+                          const h = b.count ? Math.max(12, (b.count / peak) * 100) : 4;
+                          const you = finished && fieldStats.yourBucket === i;
+                          return (
+                            <div
+                              key={b.min}
+                              className={`shelfle-dist-col${you ? " you" : ""}`}
+                            >
+                              <span className="shelfle-dist-count">
+                                {b.count || ""}
+                              </span>
+                              <span
+                                className="shelfle-dist-bar"
+                                style={{ height: `${h}%` }}
+                                title={`${b.min}–${b.max}: ${b.count}`}
+                              />
+                              <span className="shelfle-dist-label">{b.min}</span>
+                              {you ? (
+                                <span className="shelfle-dist-you">you</span>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="shelfle-dist-axis">
+                        <span>0</span>
+                        <span>score →</span>
+                        <span>{PERFECT_SCORE}</span>
+                      </div>
+                    </div>
+                    <ol>
+                      {board.slice(0, 8).map((row, i) => (
+                        <li
+                          key={row.playerKey}
+                          className={
+                            row.playerKey === playerKey ? "you" : undefined
+                          }
+                        >
+                          <span>{i + 1}</span>
+                          <span>
+                            {row.displayName}
+                            {row.playerKey === playerKey ? " · you" : ""}
+                          </span>
+                          <strong>{row.totalScore}</strong>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
                 ) : (
-                  <p>No finishes yet.</p>
+                  <p>No finishes yet — you’re first on the shelf.</p>
                 )}
               </aside>
             </div>

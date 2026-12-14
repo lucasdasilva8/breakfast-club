@@ -946,14 +946,41 @@ export async function loadDailyPlay(playerKey: string): Promise<{
   totalScore: number;
   finished: boolean;
   displayName: string | null;
+  leaderboard: {
+    displayName: string;
+    totalScore: number;
+    playerKey: string;
+  }[];
 }> {
+  const empty = {
+    answers: [] as {
+      promptIndex: number;
+      answerRaw: string;
+      points: number;
+      tier: string;
+    }[],
+    totalScore: 0,
+    finished: false,
+    displayName: null as string | null,
+    leaderboard: [] as {
+      displayName: string;
+      totalScore: number;
+      playerKey: string;
+    }[],
+  };
   if (!PLAYER_KEY_RE.test(playerKey)) {
-    return { answers: [], totalScore: 0, finished: false, displayName: null };
+    return empty;
   }
-  const { getPlayState, todayUtcDate } = await import("@/lib/daily-game");
-  const play = await getPlayState(todayUtcDate(), playerKey);
+  const { getDailyScores, getPlayState, todayUtcDate } = await import(
+    "@/lib/daily-game"
+  );
+  const date = todayUtcDate();
+  const [play, leaderboard] = await Promise.all([
+    getPlayState(date, playerKey),
+    getDailyScores(date),
+  ]);
   if (!play) {
-    return { answers: [], totalScore: 0, finished: false, displayName: null };
+    return { ...empty, leaderboard };
   }
   return {
     answers: play.answers.map((a) => ({
@@ -965,6 +992,7 @@ export async function loadDailyPlay(playerKey: string): Promise<{
     totalScore: play.totalScore,
     finished: play.finished,
     displayName: play.displayName,
+    leaderboard,
   };
 }
 

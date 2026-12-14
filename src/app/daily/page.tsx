@@ -2,7 +2,7 @@ import { DailyGame } from "@/components/DailyGame";
 import {
   catalogsForDate,
   ensureShelfleDay,
-  getDailyLeaderboard,
+  getDailyScores,
   getPlayState,
   todayUtcDate,
 } from "@/lib/daily-game";
@@ -17,7 +17,7 @@ export default async function DailyPage({ searchParams }: Props) {
   const day = await ensureShelfleDay(date);
   const { k } = await searchParams;
   const play = k ? await getPlayState(date, k) : null;
-  const leaderboard = await getDailyLeaderboard(date, 20);
+  const scores = await getDailyScores(date);
   const catalogs = catalogsForDate(date, day.promptIds);
 
   return (
@@ -36,7 +36,7 @@ export default async function DailyPage({ searchParams }: Props) {
       }
       initialScore={play?.totalScore || 0}
       initialFinished={Boolean(play?.finished)}
-      leaderboard={leaderboard}
+      leaderboard={scores}
     />
   );
 }

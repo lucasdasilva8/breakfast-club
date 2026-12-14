@@ -254,18 +254,60 @@ export function catalogsForDate(
   });
 }
 
-export async function getDailyLeaderboard(date: string, limit = 15) {
+export type DailyScoreRow = {
+  displayName: string;
+  totalScore: number;
+  playerKey: string;
+};
+
+/** Finished plays for today (for leaderboard + distribution). */
+export async function getDailyScores(date: string, limit = 500) {
   return prisma.dailyPlay.findMany({
     where: { date, finished: true },
     orderBy: [{ totalScore: "desc" }, { updatedAt: "asc" }],
     take: limit,
     select: {
-      id: true,
       displayName: true,
       totalScore: true,
       playerKey: true,
     },
   });
+}
+
+export async function getDailyLeaderboard(date: string, limit = 15) {
+  return getDailyScores(date, limit);
+}
+
+/** Histogram buckets for today’s score field (points = meters). */
+export function scoreDistribution(
+  scores: number[],
+  maxScore = PERFECT_SCORE,
+  bucketCount = 7
+) {
+  const width = Math.max(1, Math.ceil(maxScore / bucketCount));
+  const buckets = Array.from({ length: bucketCount }, (_, i) => {
+    const min = i * width;
+    const max = i === bucketCount - 1 ? maxScore : (i + 1) * width - 1;
+    return { min, max, count: 0, label: `${min}` };
+  });
+
+  for (const s of scores) {
+    const clamped = Math.max(0, Math.min(maxScore, s));
+    const idx = Math.min(bucketCount - 1, Math.floor(clamped / width));
+    buckets[idx].count += 1;
+  }
+
+  return { buckets, width, maxScore };
+}
+
+export function scorePercentile(scores: number[], yourScore: number) {
+  if (!scores.length) return { beatPct: 100, rank: 1, total: 1 };
+  const sorted = [...scores].sort((a, b) => b - a);
+  const better = sorted.filter((s) => s > yourScore).length;
+  const rank = better + 1;
+  const belowOrEqual = scores.filter((s) => s <= yourScore).length;
+  const beatPct = Math.round((belowOrEqual / scores.length) * 100);
+  return { beatPct, rank, total: scores.length };
 }
 
 export async function getPlayState(date: string, playerKey: string) {

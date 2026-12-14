@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle field distribution graph
+- End screen shows a score histogram for today’s finishes with your bucket marked
+- Rank / “beat X%” summary above the leaderboard list
+
 ### Shelfle bigger ladder climber — `c6aa3d3`
 - Larger side ladder + climber; limbs alternate in a rung-step climb
 

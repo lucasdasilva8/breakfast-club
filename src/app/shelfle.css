@@ -1456,10 +1456,104 @@ body:has(.shelfle-root) main {
 }
 
 .shelfle-board h3 {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.45rem;
   font-family: var(--font-shelfle);
   font-size: 0.55rem;
   color: var(--shelf-yellow);
+}
+
+.shelfle-dist-summary {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: #e8d2a8;
+  line-height: 1.35;
+}
+
+.shelfle-dist {
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0.45rem 0.35rem;
+  border: 2px solid #1a120c;
+  background: rgba(10, 7, 5, 0.45);
+  border-radius: 2px;
+}
+
+.shelfle-dist-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 0.28rem;
+  height: 7.5rem;
+  padding: 0 0.15rem;
+}
+
+.shelfle-dist-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 0.2rem;
+}
+
+.shelfle-dist-count {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  color: #c4a574;
+  min-height: 0.85rem;
+  line-height: 1;
+}
+
+.shelfle-dist-bar {
+  width: 100%;
+  max-width: 1.65rem;
+  min-height: 4px;
+  border: 2px solid #1a120c;
+  border-bottom: none;
+  background: linear-gradient(180deg, #8f6a3a, #5c4028);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.18);
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shelfle-dist-col.you .shelfle-dist-bar {
+  background: linear-gradient(180deg, #ffe566, #c47a2c);
+  box-shadow:
+    0 0 10px rgba(255, 229, 102, 0.45),
+    inset 0 1px 0 rgba(255, 255, 220, 0.35);
+}
+
+.shelfle-dist-label {
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  color: #9a7a52;
+}
+
+.shelfle-dist-col.you .shelfle-dist-label {
+  color: var(--shelf-yellow);
+  font-weight: 700;
+}
+
+.shelfle-dist-you {
+  position: absolute;
+  top: -0.15rem;
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--shelf-yellow);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.shelfle-dist-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.35rem;
+  padding: 0 0.15rem;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  color: #8a6a45;
 }
 
 .shelfle-board ol {
