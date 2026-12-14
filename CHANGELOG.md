@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Bulk catalog seeder
+### Bulk catalog seeder — `3318a97`
 - `npm run seed:catalog` pulls hundreds of Open Library titles (subjects + staples) into Postgres
 - Browse catalog limit raised to 1000 so larger shelves show up on the site
 
