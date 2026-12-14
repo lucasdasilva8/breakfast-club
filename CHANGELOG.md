@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
-### Play Shelfle sign + wishlist + on cards
+### Play Shelfle sign + wishlist + on cards — `6f0bc89`
 - Tilted **Play Shelfle** sign above the Breakfast Club hero
 - Yellow **+** beside book titles to add Want to read in one tap
 
