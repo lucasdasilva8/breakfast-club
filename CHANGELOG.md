@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle full-screen daily
+- Renames Rare Shelf → **Shelfle**: full-viewport café theme, less copy, floating books + climbing stack
+- Rarity tiers as book puns: Dog-ear → Bookworm → Shelf Goblin → First Edition → Lost Folio
+- Hides club header/footer on `/daily`; nav label is Shelfle
+
 ### Club stars on shelves + Rare Shelf daily game — `87fa24e`
 - Book cards show star ratings / averages so club opinion is obvious
 - New **Daily** tab: Rare Shelf — 5 prompts, rarer answers score higher, no login, burst effects + leaderboard

@@ -99,19 +99,28 @@ export function tierFromShare(share: number): {
   return { tier: "common", points: 80 };
 }
 
+/** Book-pun rarity titles (Krillion-style nicknames, club theme). */
 export function tierLabel(tier: RarityTier): string {
   switch (tier) {
     case "legendary":
-      return "Rarest";
+      return "Lost Folio";
     case "epic":
-      return "Epic niche";
+      return "First Edition";
     case "rare":
-      return "Rare";
+      return "Shelf Goblin";
     case "uncommon":
-      return "Uncommon";
+      return "Bookworm";
     default:
-      return "Common";
+      return "Dog-ear";
   }
+}
+
+export function shelfNumberForDate(date: string): number {
+  // Stable “daily #” from 2026-01-01
+  const start = Date.UTC(2026, 0, 1);
+  const parts = date.split("-").map(Number);
+  const t = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  return Math.max(1, Math.floor((t - start) / 86400000) + 1);
 }
 
 export async function scoreAnswer(opts: {
