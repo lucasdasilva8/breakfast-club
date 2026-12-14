@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle answer banks + pixel bookshelf
+- Historical / bookish prompts with curated multi-tier answer shelves (Dog-ear → Lost Folio)
+- Scoring matches known titles; after the run you can browse every valid answer
+- Pixel bookshelf stage, oversized answer box, pull-out book glow reveal by rarity
+
 ### Shelfle full-screen daily — `8040e9a`
 - Renames Rare Shelf → **Shelfle**: full-viewport café theme, less copy, floating books + climbing stack
 - Rarity tiers as book puns: Dog-ear → Bookworm → Shelf Goblin → First Edition → Lost Folio

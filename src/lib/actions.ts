@@ -926,6 +926,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   points?: number;
   tier?: string;
   tierLabel?: string;
+  matchedTitle?: string | null;
   totalScore?: number;
   finished?: boolean;
   promptIndex?: number;
@@ -952,11 +953,23 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     return { ok: false, message: "Give a little more than that." };
   }
 
-  const { normalizeAnswer, promptsForDate, scoreAnswer, todayUtcDate, tierLabel } =
-    await import("@/lib/daily-game");
+  const {
+    matchBankAnswer,
+    normalizeAnswer,
+    promptDefForDaily,
+    promptsForDate,
+    scoreMatched,
+    todayUtcDate,
+    tierLabel,
+  } = await import("@/lib/daily-game");
   const date = todayUtcDate();
   const prompts = promptsForDate(date);
   if (!prompts[promptIndex]) {
+    return { ok: false, message: "That prompt isn’t available today." };
+  }
+
+  const def = promptDefForDaily(date, promptIndex);
+  if (!def) {
     return { ok: false, message: "That prompt isn’t available today." };
   }
 
@@ -997,21 +1010,22 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     });
   }
 
-  const scored = await scoreAnswer({
-    date,
-    promptIndex,
-    answerNorm,
-    excludePlayId: play.id,
-  });
+  const matched = matchBankAnswer(def, answerRaw);
+  const scored = matched
+    ? scoreMatched(matched.tier)
+    : { tier: "common" as const, points: 0 };
+  const tierKey = matched ? matched.tier : ("miss" as const);
 
   await prisma.dailyAnswer.create({
     data: {
       playId: play.id,
       promptIndex,
-      answerNorm,
-      answerRaw,
+      answerNorm: matched
+        ? normalizeAnswer(matched.title)
+        : answerNorm,
+      answerRaw: matched ? matched.title : answerRaw,
       points: scored.points,
-      tier: scored.tier,
+      tier: matched ? matched.tier : "miss",
     },
   });
 
@@ -1030,8 +1044,9 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   return {
     ok: true,
     points: scored.points,
-    tier: scored.tier,
-    tierLabel: tierLabel(scored.tier),
+    tier: matched ? matched.tier : "miss",
+    tierLabel: tierLabel(tierKey),
+    matchedTitle: matched?.title ?? null,
     totalScore: updated.totalScore,
     finished,
     promptIndex,

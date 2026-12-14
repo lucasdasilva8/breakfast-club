@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
-import type { DailyPrompt } from "@/lib/daily-game";
+import type { CatalogTierGroup, DailyPrompt } from "@/lib/daily-game";
 
 type PriorAnswer = {
   promptIndex: number;
@@ -12,10 +12,17 @@ type PriorAnswer = {
   tier: string;
 };
 
+type Catalog = {
+  promptIndex: number;
+  text: string;
+  groups: CatalogTierGroup[];
+};
+
 type Props = {
   date: string;
   shelfNumber: number;
   prompts: DailyPrompt[];
+  catalogs: Catalog[];
   initialAnswers: PriorAnswer[];
   initialScore: number;
   initialFinished: boolean;
@@ -26,6 +33,19 @@ const PLAYER_KEY = "bc-daily-player";
 const DISPLAY_KEY = "bc-daily-name";
 const STREAK_KEY = "bc-shelfle-streak";
 const LAST_DAY_KEY = "bc-shelfle-last-day";
+
+const SPINE_COLORS = [
+  "#8f3d2a",
+  "#c47a2c",
+  "#5a7a4a",
+  "#3d5a80",
+  "#6b4c8a",
+  "#b85c38",
+  "#2f5d50",
+  "#9a3412",
+  "#4a5568",
+  "#7c3a2d",
+];
 
 function ensurePlayerKey(): string {
   try {
@@ -60,10 +80,19 @@ function updateStreak(date: string, finished: boolean): number {
   }
 }
 
+type Reveal = {
+  tier: string;
+  label: string;
+  points: number;
+  title: string;
+  matched: boolean;
+};
+
 export function DailyGame({
   date,
   shelfNumber,
   prompts,
+  catalogs,
   initialAnswers,
   initialScore,
   initialFinished,
@@ -79,14 +108,11 @@ export function DailyGame({
   const [finished, setFinished] = useState(initialFinished);
   const [draft, setDraft] = useState("");
   const [streak, setStreak] = useState(0);
-  const [burst, setBurst] = useState<{
-    tier: string;
-    label: string;
-    points: number;
-  } | null>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [climb, setClimb] = useState(0);
+  const [showCatalog, setShowCatalog] = useState(initialFinished);
+  const [catalogTab, setCatalogTab] = useState(0);
 
   useEffect(() => {
     const key = ensurePlayerKey();
@@ -108,16 +134,16 @@ export function DailyGame({
       if (state.totalScore) setScore(state.totalScore);
       if (state.finished) {
         setFinished(true);
+        setShowCatalog(true);
         setPhase("play");
         setStreak(updateStreak(date, true));
       }
       if (state.displayName) setDisplayName(state.displayName);
-      setClimb(Math.min(100, (state.answers.length / prompts.length) * 100));
     });
     return () => {
       cancelled = true;
     };
-  }, [date, prompts.length]);
+  }, [date]);
 
   const step = answers.length;
   const current = prompts[step];
@@ -128,7 +154,7 @@ export function DailyGame({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!playerKey || pending || finished || !current) return;
+    if (!playerKey || pending || finished || !current || reveal) return;
     setError(null);
     const fd = new FormData();
     fd.set("playerKey", playerKey);
@@ -141,27 +167,28 @@ export function DailyGame({
         setError(result.message || "Couldn’t save that.");
         return;
       }
+      const matched = Boolean(result.matchedTitle);
+      const title = result.matchedTitle || draft.trim();
       const nextAnswers = [
         ...answers,
         {
           promptIndex: current.index,
-          answerRaw: draft.trim(),
+          answerRaw: title,
           points: result.points || 0,
-          tier: result.tier || "common",
+          tier: result.tier || "miss",
         },
       ];
       setAnswers(nextAnswers);
       setScore(result.totalScore || 0);
       setFinished(Boolean(result.finished));
-      setClimb(Math.min(100, (nextAnswers.length / prompts.length) * 100));
-      setBurst({
-        tier: result.tier || "common",
-        label: result.tierLabel || "Dog-ear",
+      setReveal({
+        tier: result.tier || "miss",
+        label: result.tierLabel || "Misshelved",
         points: result.points || 0,
+        title,
+        matched,
       });
       setDraft("");
-      window.setTimeout(() => setBurst(null), 1700);
-      if (result.finished) setStreak(updateStreak(date, true));
       try {
         localStorage.setItem(DISPLAY_KEY, displayName.slice(0, 24));
       } catch {
@@ -170,31 +197,81 @@ export function DailyGame({
     });
   }
 
+  function dismissReveal() {
+    const wasLast = Boolean(reveal) && answers.length >= prompts.length;
+    setReveal(null);
+    if (wasLast || finished) {
+      setFinished(true);
+      setShowCatalog(true);
+      setStreak(updateStreak(date, true));
+    }
+  }
+
+  const litSlots = answers.length;
+
   return (
     <div className={`shelfle-stage phase-${phase}`}>
-      <div className="shelfle-sky" aria-hidden>
-        <span className="shelfle-float f1" />
-        <span className="shelfle-float f2" />
-        <span className="shelfle-float f3" />
-        <span className="shelfle-float f4" />
-        <span className="shelfle-float f5" />
-        <span className="shelfle-page p1" />
-        <span className="shelfle-page p2" />
-        <span className="shelfle-page p3" />
+      <div className="shelfle-pixel-grid" aria-hidden />
+
+      <div className="shelfle-bookshelf" aria-hidden>
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className="shelfle-shelf-row">
+            <div className="shelfle-shelf-plank" />
+            <div className="shelfle-spines">
+              {Array.from({ length: 10 }).map((_, i) => {
+                const slot = row * 10 + i;
+                const pulled =
+                  reveal && slot === (answers.length - 1) % 40;
+                const filled = slot < answers.length * 3;
+                return (
+                  <span
+                    key={i}
+                    className={`shelfle-spine${pulled ? " pulled" : ""}${
+                      filled ? " filled" : ""
+                    }`}
+                    style={{
+                      background: SPINE_COLORS[(row * 3 + i) % SPINE_COLORS.length],
+                      height: `${58 + ((row + i) % 5) * 7}%`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="shelfle-shelf-line" aria-hidden>
-        <div className="shelfle-stack" style={{ height: `${18 + climb * 0.55}%` }}>
-          <span />
-          <span />
-          <span />
-          <span />
+      {reveal ? (
+        <div className="shelfle-reveal" role="dialog" aria-modal="true">
+          <button
+            type="button"
+            className="shelfle-reveal-backdrop"
+            aria-label="Continue"
+            onClick={dismissReveal}
+          />
+          <div className={`shelfle-pull-book tier-${reveal.tier}`}>
+            <div className="shelfle-pull-glow" />
+            <div className="shelfle-pull-cover">
+              <p className="shelfle-pull-tier">{reveal.label}</p>
+              <h2 className="shelfle-pull-title">{reveal.title}</h2>
+              <p className="shelfle-pull-pts">
+                {reveal.matched ? `+${reveal.points}` : "not on the shelf"}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="shelfle-begin shelfle-reveal-ok"
+              onClick={dismissReveal}
+            >
+              {answers.length >= prompts.length ? "See the shelf" : "Next"}
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {phase === "splash" ? (
         <section className="shelfle-splash">
-          <p className="shelfle-kicker">THE DAILY STACK</p>
+          <p className="shelfle-kicker">DAILY #{shelfNumber}</p>
           <h1 className="shelfle-title">
             <span>S</span>
             <span>H</span>
@@ -204,9 +281,7 @@ export function DailyGame({
             <span>L</span>
             <span>E</span>
           </h1>
-          <p className="shelfle-tag">
-            5 prompts · rarer answers climb higher
-          </p>
+          <p className="shelfle-tag">5 pulls · rarer books glow brighter</p>
           <button
             type="button"
             className="shelfle-begin"
@@ -222,7 +297,6 @@ export function DailyGame({
             How to play
           </button>
           <div className="shelfle-footbar">
-            <span>SHELF #{shelfNumber}</span>
             <span>STREAK {streak}</span>
             <Link href="/">Breakfast Club</Link>
           </div>
@@ -233,9 +307,9 @@ export function DailyGame({
         <section className="shelfle-how">
           <h2>How to play</h2>
           <ol>
-            <li>Answer five bookish prompts.</li>
-            <li>Niche answers score more.</li>
-            <li>Climb the shelf. Beat today’s board.</li>
+            <li>Each prompt has a hidden shelf of real answers.</li>
+            <li>Rarer pulls score more (Dog-ear → Lost Folio).</li>
+            <li>After five, peek at every book you could’ve named.</li>
           </ol>
           <div className="shelfle-tiers-legend">
             <span className="tier-common">Dog-ear</span>
@@ -279,45 +353,50 @@ export function DailyGame({
             <div style={{ width: `${progress}%` }} />
           </div>
 
-          {burst ? (
-            <div className={`shelfle-burst tier-${burst.tier}`} role="status">
-              <strong>{burst.label}</strong>
-              <em>+{burst.points}</em>
-              <span className="shelfle-burst-books" aria-hidden>
-                ▯ ▯ ▯
-              </span>
-            </div>
-          ) : null}
+          <div className="shelfle-slot-row" aria-hidden>
+            {prompts.map((_, i) => (
+              <span
+                key={i}
+                className={`shelfle-slot${i < litSlots ? " on" : ""}${
+                  answers[i] ? ` tier-${answers[i].tier}` : ""
+                }`}
+              />
+            ))}
+          </div>
 
-          {!finished && current ? (
+          {!finished && current && !reveal ? (
             <form className="shelfle-prompt-card" onSubmit={onSubmit}>
               <p className="shelfle-qnum">
                 {current.index + 1} / {prompts.length}
               </p>
               <h2>{current.text}</h2>
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={80}
-                placeholder="Oddly specific…"
-                autoComplete="off"
-                disabled={pending || !playerKey}
-                required
-                minLength={2}
-                autoFocus
-              />
+              <label className="shelfle-answer-wrap">
+                <span className="sr-only">Your answer</span>
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value.slice(0, 80))}
+                  maxLength={80}
+                  placeholder="Name a book…"
+                  autoComplete="off"
+                  disabled={pending || !playerKey}
+                  required
+                  minLength={2}
+                  rows={3}
+                  autoFocus
+                />
+              </label>
               <button
                 type="submit"
                 className="shelfle-begin"
                 disabled={pending || !playerKey || draft.trim().length < 2}
               >
-                {pending ? "…" : "Stack it"}
+                {pending ? "…" : "Pull it"}
               </button>
               {error ? <p className="shelfle-error">{error}</p> : null}
             </form>
           ) : null}
 
-          {finished ? (
+          {finished && !reveal ? (
             <div className="shelfle-done">
               <h2>Stacked.</h2>
               <p className="shelfle-done-score">{score}</p>
@@ -325,19 +404,58 @@ export function DailyGame({
                 {answers.map((a) => (
                   <li key={a.promptIndex} className={`tier-${a.tier}`}>
                     <em>{a.answerRaw}</em>
-                    <strong>+{a.points}</strong>
+                    <strong>{a.points ? `+${a.points}` : "—"}</strong>
                   </li>
                 ))}
               </ul>
+              <button
+                type="button"
+                className="shelfle-begin"
+                onClick={() => setShowCatalog((v) => !v)}
+              >
+                {showCatalog ? "Hide answers" : "What you could’ve said"}
+              </button>
             </div>
           ) : null}
 
-          {answers.length > 0 && !finished ? (
+          {finished && showCatalog && !reveal ? (
+            <div className="shelfle-catalog">
+              <div className="shelfle-catalog-tabs">
+                {catalogs.map((c, i) => (
+                  <button
+                    key={c.promptIndex}
+                    type="button"
+                    className={catalogTab === i ? "on" : undefined}
+                    onClick={() => setCatalogTab(i)}
+                  >
+                    Q{i + 1}
+                  </button>
+                ))}
+              </div>
+              {catalogs[catalogTab] ? (
+                <div className="shelfle-catalog-panel">
+                  <p className="shelfle-catalog-q">{catalogs[catalogTab].text}</p>
+                  {catalogs[catalogTab].groups.map((g) => (
+                    <div key={g.tier} className={`shelfle-catalog-tier tier-${g.tier}`}>
+                      <h4>{g.label}</h4>
+                      <ul>
+                        {g.titles.map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {!finished && answers.length > 0 && !reveal ? (
             <ul className="shelfle-recap mini">
               {answers.map((a) => (
                 <li key={a.promptIndex} className={`tier-${a.tier}`}>
                   <em>{a.answerRaw}</em>
-                  <strong>+{a.points}</strong>
+                  <strong>{a.points ? `+${a.points}` : "—"}</strong>
                 </li>
               ))}
             </ul>

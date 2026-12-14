@@ -3526,14 +3526,15 @@ main {
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--yellow) 55%, var(--wood));
 }
 
-/* —— Shelfle (full-screen daily) —— */
+
+/* —— Shelfle (pixel bookshelf daily) —— */
 body:has(.shelfle-root) .site-header,
 body:has(.shelfle-root) .site-footer {
   display: none !important;
 }
 
 body:has(.shelfle-root) {
-  overflow: hidden;
+  overflow: auto;
 }
 
 body:has(.shelfle-root) .game-stage,
@@ -3555,25 +3556,26 @@ body:has(.shelfle-root) main {
 }
 
 .shelfle-root {
+  --font-shelfle: var(--font-pixel), var(--font-ui);
   min-height: 100vh;
   min-height: 100dvh;
+  image-rendering: pixelated;
 }
 
 .shelfle-exit {
   position: fixed;
-  top: 0.85rem;
-  left: 0.85rem;
-  z-index: 30;
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--ink);
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 40;
+  font-family: var(--font-shelfle);
+  font-size: 0.55rem;
+  line-height: 1.4;
+  color: #f5e6c8;
   text-decoration: none;
-  padding: 0.35rem 0.65rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--wood) 35%, transparent);
-  backdrop-filter: blur(8px);
+  padding: 0.45rem 0.55rem;
+  background: #3a2818;
+  border: 3px solid #1a120c;
+  box-shadow: 3px 3px 0 #1a120c;
 }
 
 .shelfle-stage {
@@ -3583,140 +3585,130 @@ body:has(.shelfle-root) main {
   overflow: hidden;
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 229, 102, 0.55), transparent 55%),
-    linear-gradient(180deg, #fff6c8 0%, var(--cream) 38%, var(--paper) 72%, color-mix(in srgb, var(--wood-light) 35%, var(--paper-deep)) 100%);
+  background: #2a1c12;
 }
 
-.shelfle-sky {
+.shelfle-pixel-grid {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  overflow: hidden;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35) 1px, transparent 1px);
+  background-size: 4px 4px;
+  z-index: 1;
 }
 
-.shelfle-float {
+.shelfle-bookshelf {
   position: absolute;
-  width: 1.35rem;
-  border-radius: 2px 3px 2px 2px;
-  border: 1px solid color-mix(in srgb, var(--wood) 50%, transparent);
-  box-shadow:
-    2px 3px 0 color-mix(in srgb, var(--ink) 12%, transparent),
-    inset -3px 0 0 color-mix(in srgb, var(--cream) 55%, white);
-  animation: shelfle-drift 14s ease-in-out infinite;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  padding: 2.5rem 0.5rem 4.5rem;
+  gap: 0.35rem;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #3d2918 0 12px,
+      #342214 12px 24px
+    );
 }
 
-.shelfle-float.f1 { left: 8%; top: 18%; height: 4.2rem; background: color-mix(in srgb, var(--leather) 55%, var(--wood)); animation-delay: 0s; }
-.shelfle-float.f2 { left: 18%; top: 55%; height: 3.2rem; background: color-mix(in srgb, var(--moss) 50%, var(--wood-light)); animation-delay: -3s; }
-.shelfle-float.f3 { right: 12%; top: 22%; height: 4.8rem; background: color-mix(in srgb, var(--amber) 60%, var(--yellow-deep)); animation-delay: -6s; }
-.shelfle-float.f4 { right: 22%; top: 62%; height: 3.6rem; background: color-mix(in srgb, var(--wood) 70%, #5a3a22); animation-delay: -9s; }
-.shelfle-float.f5 { left: 46%; top: 12%; height: 2.8rem; background: color-mix(in srgb, var(--yellow) 45%, var(--wood)); animation-delay: -2s; width: 1.1rem; }
-
-@keyframes shelfle-drift {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-18px) rotate(3deg); }
+.shelfle-shelf-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
 }
 
-.shelfle-page {
-  position: absolute;
-  width: 2.4rem;
-  height: 3.1rem;
-  background: color-mix(in srgb, var(--panel) 90%, white);
-  border: 1px solid color-mix(in srgb, var(--wood) 30%, transparent);
-  opacity: 0.55;
-  animation: shelfle-flutter 9s ease-in-out infinite;
-}
-
-.shelfle-page.p1 { left: 28%; top: 30%; animation-delay: -1s; }
-.shelfle-page.p2 { right: 30%; top: 48%; animation-delay: -4s; }
-.shelfle-page.p3 { left: 60%; top: 70%; animation-delay: -7s; }
-
-@keyframes shelfle-flutter {
-  0%, 100% { transform: translate(0, 0) rotate(-8deg); }
-  50% { transform: translate(12px, -22px) rotate(12deg); }
-}
-
-.shelfle-shelf-line {
+.shelfle-shelf-plank {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38%;
-  background:
-    linear-gradient(180deg, transparent, color-mix(in srgb, var(--wood) 55%, #3a2818) 28%);
-  pointer-events: none;
+  height: 10px;
+  background: linear-gradient(180deg, #8b6a45, #5c4028);
+  border-top: 2px solid #c4a574;
+  border-bottom: 3px solid #1a120c;
+  box-shadow: 0 4px 0 #1a120c;
+  z-index: 2;
 }
 
-.shelfle-stack {
-  position: absolute;
-  left: 50%;
-  bottom: 8%;
-  transform: translateX(-50%);
-  width: min(12rem, 40vw);
+.shelfle-spines {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 0.25rem;
-  transition: height 0.6s cubic-bezier(0.2, 1.1, 0.3, 1);
-  min-height: 3rem;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 2px;
+  height: 100%;
+  padding: 0 0.35rem 10px;
+  z-index: 1;
 }
 
-.shelfle-stack span {
-  display: block;
-  height: 0.7rem;
-  border-radius: 2px;
-  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
-  animation: shelfle-book-wobble 3.5s ease-in-out infinite;
+.shelfle-spine {
+  flex: 1;
+  max-width: 1.6rem;
+  min-width: 0.7rem;
+  border: 2px solid #1a120c;
+  border-bottom: none;
+  box-shadow: inset -3px 0 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.3, 1), filter 0.4s ease;
+  transform-origin: bottom center;
 }
 
-.shelfle-stack span:nth-child(1) { background: var(--yellow); animation-delay: 0s; }
-.shelfle-stack span:nth-child(2) { background: color-mix(in srgb, var(--amber) 70%, var(--wood)); width: 92%; margin: 0 auto; animation-delay: -0.4s; }
-.shelfle-stack span:nth-child(3) { background: color-mix(in srgb, var(--moss) 55%, var(--wood)); width: 96%; margin: 0 auto; animation-delay: -0.8s; }
-.shelfle-stack span:nth-child(4) { background: color-mix(in srgb, var(--leather) 60%, var(--wood)); width: 88%; margin: 0 auto; animation-delay: -1.2s; }
+.shelfle-spine.filled {
+  filter: brightness(1.08);
+}
 
-@keyframes shelfle-book-wobble {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(3px); }
+.shelfle-spine.pulled {
+  transform: translateY(-55%) scaleY(1.08);
+  filter: brightness(1.35) saturate(1.2);
+  z-index: 3;
 }
 
 .shelfle-splash,
 .shelfle-how,
 .shelfle-play {
   position: relative;
-  z-index: 2;
-  width: min(100%, 34rem);
-  padding: 1.5rem 1.15rem 5.5rem;
+  z-index: 5;
+  width: min(100%, 40rem);
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 1.25rem 0.9rem 5.5rem;
   text-align: center;
+  scrollbar-width: thin;
 }
 
 .shelfle-kicker {
   margin: 0 0 0.65rem;
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--moss);
+  font-family: var(--font-shelfle);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  color: #ffe566;
+  text-shadow: 2px 2px 0 #1a120c;
 }
 
 .shelfle-title {
   margin: 0;
   display: flex;
   justify-content: center;
-  gap: 0.08em;
-  font-family: var(--font-display);
-  font-size: clamp(3.4rem, 14vw, 5.6rem);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: -0.03em;
+  flex-wrap: wrap;
+  gap: 0.12em;
+  font-family: var(--font-shelfle);
+  font-size: clamp(1.55rem, 7vw, 2.4rem);
+  line-height: 1.15;
+  color: #fff6c8;
+  text-shadow:
+    -3px 0 #8f3d2a,
+    3px 3px 0 #1a120c,
+    0 0 12px rgba(255, 229, 102, 0.35);
 }
 
 .shelfle-title span {
   display: inline-block;
-  text-shadow:
-    -2px 0 color-mix(in srgb, var(--leather) 55%, transparent),
-    2px 2px 0 color-mix(in srgb, var(--yellow-deep) 70%, transparent);
-  animation: shelfle-letter 2.8s ease-in-out infinite;
+  animation: shelfle-letter 2.6s steps(2, end) infinite;
 }
 
 .shelfle-title span:nth-child(2) { animation-delay: 0.08s; }
@@ -3728,43 +3720,42 @@ body:has(.shelfle-root) main {
 
 @keyframes shelfle-letter {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  50% { transform: translateY(-4px); }
 }
 
 .shelfle-tag {
-  margin: 0.85rem auto 1.5rem;
+  margin: 0.9rem auto 1.35rem;
   max-width: 22rem;
   font-family: var(--font-ui);
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: #f0e0c0;
+  text-shadow: 1px 1px 0 #1a120c;
 }
 
 .shelfle-begin {
   appearance: none;
-  border: 2.5px solid var(--wood);
-  background: linear-gradient(180deg, var(--yellow-soft), var(--yellow));
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.95rem 1.35rem;
-  border-radius: 4px;
+  border: 3px solid #1a120c;
+  background: linear-gradient(180deg, #ffe566, #f5c400);
+  color: #1a120c;
+  font-family: var(--font-shelfle);
+  font-size: 0.58rem;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  padding: 0.95rem 1rem;
   cursor: pointer;
-  box-shadow: 4px 4px 0 var(--wood);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 4px 4px 0 #1a120c;
   width: min(100%, 22rem);
+  transition: transform 0.12s steps(2, end);
 }
 
 .shelfle-begin:hover {
-  transform: translateY(-2px);
-  box-shadow: 5px 6px 0 var(--wood);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #1a120c;
 }
 
 .shelfle-begin:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: wait;
 }
 
@@ -3774,9 +3765,9 @@ body:has(.shelfle-root) main {
   border: none;
   background: none;
   font-family: var(--font-ui);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  color: var(--earth);
+  color: #ffe566;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
@@ -3787,19 +3778,18 @@ body:has(.shelfle-root) main {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 5;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 1rem 1.35rem;
-  padding: 0.85rem 1rem max(0.85rem, env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--wood) 88%, #1a120c);
-  color: color-mix(in srgb, var(--cream) 85%, white);
-  font-family: var(--font-ui);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  gap: 1rem 1.25rem;
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+  background: #1a120c;
+  color: #f5e6c8;
+  font-family: var(--font-shelfle);
+  font-size: 0.48rem;
+  letter-spacing: 0.06em;
+  border-top: 3px solid #5c4028;
 }
 
 .shelfle-footbar a,
@@ -3808,29 +3798,26 @@ body:has(.shelfle-root) main {
   background: none;
   border: none;
   font: inherit;
-  font-weight: 700;
   letter-spacing: inherit;
-  text-transform: inherit;
   text-decoration: none;
   cursor: pointer;
   padding: 0;
 }
 
 .shelfle-how {
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
-  border: 3px solid var(--wood);
-  border-radius: 4px;
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--yellow) 50%, var(--wood));
-  backdrop-filter: blur(10px);
+  background: rgba(42, 28, 18, 0.92);
+  border: 4px solid #1a120c;
+  box-shadow: 6px 6px 0 #1a120c;
   text-align: left;
+  color: #f5e6c8;
 }
 
 .shelfle-how h2 {
   margin: 0 0 0.75rem;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
+  font-family: var(--font-shelfle);
+  font-size: 0.85rem;
   text-align: center;
+  color: #ffe566;
 }
 
 .shelfle-how ol {
@@ -3852,18 +3839,18 @@ body:has(.shelfle-root) main {
   font-size: 0.72rem;
   font-weight: 800;
   padding: 0.3rem 0.55rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--wood);
+  border: 2px solid #1a120c;
 }
 
-.tier-common { background: color-mix(in srgb, var(--paper-deep) 70%, white); }
-.tier-uncommon { background: color-mix(in srgb, var(--yellow) 30%, var(--panel)); }
-.tier-rare { background: color-mix(in srgb, var(--moss) 25%, var(--panel)); }
-.tier-epic { background: color-mix(in srgb, var(--amber) 35%, var(--panel)); }
-.tier-legendary { background: color-mix(in srgb, var(--yellow) 55%, var(--panel)); }
+.tier-common { background: #d4c4a8; color: #1a120c; }
+.tier-uncommon { background: #8fbc6b; color: #1a120c; }
+.tier-rare { background: #5eb0d8; color: #1a120c; }
+.tier-epic { background: #c47a2c; color: #1a120c; }
+.tier-legendary { background: #ffe566; color: #1a120c; box-shadow: 0 0 10px rgba(255, 229, 102, 0.55); }
+.tier-miss { background: #6b5a4a; color: #f5e6c8; }
 
 .shelfle-play {
-  width: min(100%, 36rem);
+  width: min(100%, 42rem);
   text-align: left;
   padding-bottom: 6rem;
 }
@@ -3873,168 +3860,283 @@ body:has(.shelfle-root) main {
   justify-content: space-between;
   align-items: start;
   gap: 1rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.75rem;
 }
 
 .shelfle-nick input {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 1.25rem;
+  font-family: var(--font-shelfle);
+  font-size: 0.7rem;
   border: none;
   background: transparent;
-  color: var(--ink);
-  width: min(12rem, 40vw);
+  color: #fff6c8;
+  width: min(14rem, 45vw);
   padding: 0;
+  text-shadow: 2px 2px 0 #1a120c;
 }
 
 .shelfle-score {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-style: italic;
-  padding: 0.25rem 0.7rem;
-  border: 2px solid var(--wood);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--yellow) 40%, var(--panel));
-  box-shadow: 2px 2px 0 var(--wood);
+  font-family: var(--font-shelfle);
+  font-size: 0.95rem;
+  padding: 0.45rem 0.65rem;
+  border: 3px solid #1a120c;
+  background: #ffe566;
+  color: #1a120c;
+  box-shadow: 3px 3px 0 #1a120c;
 }
 
 .shelfle-meter {
-  height: 0.45rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--wood);
+  height: 0.55rem;
+  border: 3px solid #1a120c;
   overflow: hidden;
-  background: color-mix(in srgb, var(--cream) 70%, white);
-  margin-bottom: 1rem;
+  background: #3a2818;
+  margin-bottom: 0.75rem;
 }
 
 .shelfle-meter div {
   height: 100%;
-  background: linear-gradient(90deg, var(--yellow-deep), var(--yellow-soft));
-  transition: width 0.4s ease;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffe566 0 8px,
+    #f5c400 8px 16px
+  );
+  transition: width 0.35s steps(6, end);
 }
 
-.shelfle-burst {
+.shelfle-slot-row {
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  padding: 0.85rem 1rem;
-  border: 2.5px solid var(--wood);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--yellow) 40%, var(--panel));
-  box-shadow: 4px 4px 0 var(--wood);
-  animation: shelfle-burst-in 0.55s cubic-bezier(0.2, 1.5, 0.3, 1) both;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
 }
 
-@keyframes shelfle-burst-in {
-  from { opacity: 0; transform: scale(0.8) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+.shelfle-slot {
+  flex: 1;
+  height: 0.85rem;
+  border: 2px solid #1a120c;
+  background: #3a2818;
+  box-shadow: inset 0 -2px 0 #1a120c;
 }
 
-.shelfle-burst strong {
-  font-family: var(--font-ui);
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.shelfle-slot.on {
+  background: #8b6a45;
 }
 
-.shelfle-burst em {
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  font-style: italic;
+.shelfle-slot.tier-common { background: #d4c4a8; }
+.shelfle-slot.tier-uncommon { background: #8fbc6b; }
+.shelfle-slot.tier-rare { background: #5eb0d8; }
+.shelfle-slot.tier:is(.tier-epic),
+.shelfle-slot.tier-epic { background: #c47a2c; }
+.shelfle-slot.tier-legendary {
+  background: #ffe566;
+  box-shadow: 0 0 8px rgba(255, 229, 102, 0.7);
 }
-
-.shelfle-burst-books {
-  margin-left: auto;
-  letter-spacing: 0.15em;
-  animation: shelfle-book-wobble 0.7s ease infinite;
-}
-
-.shelfle-burst.tier-legendary { background: color-mix(in srgb, var(--yellow) 55%, white); }
-.shelfle-burst.tier-epic { background: color-mix(in srgb, var(--amber) 40%, var(--panel)); }
-.shelfle-burst.tier-rare { background: color-mix(in srgb, var(--moss) 28%, var(--panel)); }
-.shelfle-burst.tier-uncommon { background: color-mix(in srgb, var(--yellow) 25%, var(--panel)); }
+.shelfle-slot.tier-miss { background: #6b5a4a; }
 
 .shelfle-prompt-card {
   display: grid;
   gap: 0.85rem;
-  padding: 1.25rem 1.1rem;
-  border: 3px solid var(--wood);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--yellow) 45%, var(--wood));
-  backdrop-filter: blur(8px);
-  animation: shelfle-burst-in 0.4s ease both;
+  padding: 1.15rem 1rem 1.25rem;
+  border: 4px solid #1a120c;
+  background: rgba(245, 230, 200, 0.94);
+  box-shadow: 6px 6px 0 #1a120c;
+  color: #1a120c;
+  animation: shelfle-card-in 0.35s steps(4, end) both;
+}
+
+@keyframes shelfle-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .shelfle-qnum {
   margin: 0;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--moss);
+  font-family: var(--font-shelfle);
+  font-size: 0.5rem;
+  color: #5a7a4a;
 }
 
 .shelfle-prompt-card h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1.45rem, 4.5vw, 2rem);
   font-style: italic;
   font-weight: 400;
   line-height: 1.2;
 }
 
-.shelfle-prompt-card input {
-  font: inherit;
+.shelfle-answer-wrap {
+  display: block;
+}
+
+.shelfle-answer-wrap textarea {
+  width: 100%;
+  min-height: 7.5rem;
+  resize: vertical;
   font-family: var(--font-ui);
-  font-size: 1.05rem;
-  padding: 0.85rem 0.9rem;
-  border: 2px solid var(--wood);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--cream) 85%, white);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 1rem 1.05rem;
+  border: 4px solid #1a120c;
+  background: #fffaf0;
+  color: #1a120c;
+  box-shadow: inset 3px 3px 0 rgba(26, 18, 12, 0.08);
+}
+
+.shelfle-answer-wrap textarea:focus {
+  outline: 3px solid #ffe566;
+  outline-offset: 2px;
 }
 
 .shelfle-error {
   margin: 0;
-  color: var(--leather);
+  color: #8f3d2a;
   font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 0.88rem;
+  font-weight: 700;
+  font-size: 0.9rem;
 }
 
-.shelfle-done {
+.shelfle-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.shelfle-reveal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(10, 6, 4, 0.72);
+  cursor: pointer;
+}
+
+.shelfle-pull-book {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 20rem);
+  animation: shelfle-pull 1.05s cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+
+@keyframes shelfle-pull {
+  0% {
+    opacity: 0;
+    transform: translateY(42vh) scale(0.55) rotate(-4deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.04) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.shelfle-pull-glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  filter: blur(18px);
+  opacity: 0.75;
+  animation: shelfle-glow 1.4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.shelfle-pull-book.tier-common .shelfle-pull-glow { background: #d4c4a8; }
+.shelfle-pull-book.tier-uncommon .shelfle-pull-glow { background: #8fbc6b; }
+.shelfle-pull-book.tier-rare .shelfle-pull-glow { background: #5eb0d8; }
+.shelfle-pull-book.tier-epic .shelfle-pull-glow { background: #c47a2c; }
+.shelfle-pull-book.tier-legendary .shelfle-pull-glow { background: #ffe566; }
+.shelfle-pull-book.tier-miss .shelfle-pull-glow { background: #6b5a4a; }
+
+@keyframes shelfle-glow {
+  from { opacity: 0.45; transform: scale(0.92); }
+  to { opacity: 0.9; transform: scale(1.08); }
+}
+
+.shelfle-pull-cover {
+  position: relative;
+  padding: 1.5rem 1.1rem 1.25rem;
+  border: 4px solid #1a120c;
+  background: #f5e6c8;
+  box-shadow: 8px 8px 0 #1a120c;
   text-align: center;
-  padding: 1.25rem;
-  border: 3px solid var(--wood);
-  background: color-mix(in srgb, var(--panel) 90%, transparent);
-  border-radius: 4px;
-  box-shadow: 5px 5px 0 var(--yellow);
-  margin-bottom: 1rem;
+  min-height: 14rem;
+  display: grid;
+  align-content: center;
+  gap: 0.65rem;
 }
 
-.shelfle-done h2 {
+.shelfle-pull-book.tier-common .shelfle-pull-cover { background: #ebe0cc; }
+.shelfle-pull-book.tier-uncommon .shelfle-pull-cover { background: #d7efc4; }
+.shelfle-pull-book.tier-rare .shelfle-pull-cover { background: #c8e7f5; }
+.shelfle-pull-book.tier-epic .shelfle-pull-cover { background: #f0d0a8; }
+.shelfle-pull-book.tier-legendary .shelfle-pull-cover {
+  background: #fff3b0;
+  box-shadow: 8px 8px 0 #1a120c, 0 0 24px rgba(255, 229, 102, 0.65);
+}
+.shelfle-pull-book.tier-miss .shelfle-pull-cover { background: #a89888; }
+
+.shelfle-pull-tier {
+  margin: 0;
+  font-family: var(--font-shelfle);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: #1a120c;
+}
+
+.shelfle-pull-title {
   margin: 0;
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
-  font-size: 2rem;
+  font-size: clamp(1.35rem, 5vw, 1.85rem);
+  line-height: 1.2;
+  color: #1a120c;
+}
+
+.shelfle-pull-pts {
+  margin: 0;
+  font-family: var(--font-shelfle);
+  font-size: 0.7rem;
+  color: #3d2918;
+}
+
+.shelfle-reveal-ok {
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.shelfle-done {
+  text-align: center;
+  padding: 1.15rem;
+  border: 4px solid #1a120c;
+  background: rgba(245, 230, 200, 0.94);
+  box-shadow: 5px 5px 0 #1a120c;
+  margin-bottom: 1rem;
+  color: #1a120c;
+}
+
+.shelfle-done h2 {
+  margin: 0;
+  font-family: var(--font-shelfle);
+  font-size: 0.95rem;
 }
 
 .shelfle-done-score {
-  margin: 0.35rem 0 1rem;
-  font-family: var(--font-display);
-  font-size: 3rem;
-  font-style: italic;
+  margin: 0.45rem 0 1rem;
+  font-family: var(--font-shelfle);
+  font-size: 1.6rem;
 }
 
 .shelfle-recap {
   list-style: none;
-  margin: 0;
+  margin: 0 0 1rem;
   padding: 0;
   display: grid;
-  gap: 0.45rem;
+  gap: 0.4rem;
   text-align: left;
 }
 
@@ -4042,11 +4144,10 @@ body:has(.shelfle-root) main {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.55rem 0.7rem;
-  border: 1.5px solid color-mix(in srgb, var(--wood) 40%, transparent);
-  border-radius: 3px;
+  padding: 0.55rem 0.65rem;
+  border: 2px solid #1a120c;
   font-family: var(--font-ui);
-  background: var(--panel);
+  background: #fffaf0;
 }
 
 .shelfle-recap.mini {
@@ -4058,19 +4159,89 @@ body:has(.shelfle-root) main {
   font-style: italic;
 }
 
-.shelfle-board {
-  margin-top: 1rem;
+.shelfle-catalog {
+  margin: 0 0 1rem;
+  border: 4px solid #1a120c;
+  background: rgba(245, 230, 200, 0.96);
+  box-shadow: 5px 5px 0 #1a120c;
+  color: #1a120c;
+  overflow: hidden;
+}
+
+.shelfle-catalog-tabs {
+  display: flex;
+  border-bottom: 3px solid #1a120c;
+  background: #3a2818;
+}
+
+.shelfle-catalog-tabs button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: #f5e6c8;
+  font-family: var(--font-shelfle);
+  font-size: 0.5rem;
+  padding: 0.7rem 0.25rem;
+  cursor: pointer;
+}
+
+.shelfle-catalog-tabs button.on {
+  background: #ffe566;
+  color: #1a120c;
+}
+
+.shelfle-catalog-panel {
   padding: 0.85rem;
-  border: 2px solid color-mix(in srgb, var(--wood) 40%, transparent);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.shelfle-catalog-q {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+.shelfle-catalog-tier {
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border: 2px solid #1a120c;
+}
+
+.shelfle-catalog-tier h4 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-shelfle);
+  font-size: 0.5rem;
+}
+
+.shelfle-catalog-tier ul {
+  margin: 0;
+  padding-left: 1rem;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  columns: 2;
+  column-gap: 0.85rem;
+}
+
+.shelfle-catalog-tier li {
+  break-inside: avoid;
+  margin-bottom: 0.15rem;
+}
+
+.shelfle-board {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  border: 3px solid #1a120c;
+  background: rgba(42, 28, 18, 0.88);
+  color: #f5e6c8;
 }
 
 .shelfle-board h3 {
   margin: 0 0 0.55rem;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
+  font-family: var(--font-shelfle);
+  font-size: 0.6rem;
+  color: #ffe566;
 }
 
 .shelfle-board ol {
@@ -4091,12 +4262,27 @@ body:has(.shelfle-root) main {
 
 .shelfle-board li.you {
   font-weight: 700;
-  color: var(--earth);
+  color: #ffe566;
 }
 
 .shelfle-board p {
   margin: 0;
   font-family: var(--font-ui);
-  color: var(--ink-soft);
+  color: #d4c4a8;
   font-size: 0.88rem;
+}
+
+@media (max-width: 520px) {
+  .shelfle-catalog-tier ul {
+    columns: 1;
+  }
+
+  .shelfle-answer-wrap textarea {
+    min-height: 8.5rem;
+    font-size: 1.1rem;
+  }
+
+  .shelfle-spine {
+    max-width: 1.15rem;
+  }
 }
