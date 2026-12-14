@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Soft top header + shorter hero slogan — *(pending)*
+### Soft top header + shorter hero slogan — `7ae1c0b`
 - Header back at the top, quieter so it blends with the page; word links again
 - Hero keeps a short slogan; longer club copy moves lower on the home page
 
