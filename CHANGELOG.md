@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
-### Profile page polish + simpler header brand — *(pending)*
+### Profile page polish + simpler header brand — `21ee507`
 - Profile shows finished / reading / want / friends / notes stats
 - Caption + favorite book (from whole shelf) with cover preview
 - Header emblem simplified to just **Breakfast Club**
