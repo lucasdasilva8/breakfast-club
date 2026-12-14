@@ -1,5 +1,7 @@
 /** Shared auth + input hardening for Breakfast Club. */
 
+import { cleanPublicName, containsBlockedLanguage } from "@/lib/profanity";
+
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 72; // bcrypt truncates beyond 72 bytes
 export const NAME_MAX = 60;
@@ -65,12 +67,9 @@ export function validatePassword(
 
 export function sanitizeDisplayName(name: string | undefined | null): string | null {
   if (!name) return null;
-  const cleaned = name
-    .replace(/[\u0000-\u001F\u007F]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, NAME_MAX);
-  return cleaned || null;
+  const checked = cleanPublicName(name, NAME_MAX, "");
+  if (!checked.ok || !checked.value) return null;
+  return checked.value;
 }
 
 /** Strip control chars from user-authored text; keep newlines for posts. */
@@ -80,6 +79,16 @@ export function sanitizeUserText(value: string, max: number): string {
     .trim()
     .slice(0, max);
 }
+
+/** Like sanitizeUserText, but rejects blocked language (names, short labels). */
+export function sanitizePublicLabel(value: string, max: number): string | null {
+  const cleaned = sanitizeUserText(value, max);
+  if (!cleaned) return null;
+  if (containsBlockedLanguage(cleaned)) return null;
+  return cleaned;
+}
+
+export { cleanPublicName, containsBlockedLanguage };
 
 /** Only allow same-site relative paths (blocks open redirects). */
 export function safeCallbackUrl(raw: string | null | undefined, fallback = "/"): string {

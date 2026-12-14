@@ -1,0 +1,94 @@
+# Breakfast Club — architecture map
+
+Use this when fixing bugs or adding features. Prefer small changes inside the owning folder; don’t scatter Shelfle logic into forums or vice versa.
+
+## High-level
+
+| Layer | Where | Role |
+|-------|--------|------|
+| **Routes (UI)** | `src/app/` | Next.js App Router pages + API routes |
+| **Components** | `src/components/` | Shared React UI (Shelfle game lives in `DailyGame.tsx`) |
+| **Server actions** | `src/lib/actions.ts` | Mutations from forms (friends, shelf, Shelfle submit) |
+| **Domain libs** | `src/lib/*.ts` + `src/lib/shelfle/` | Business logic, DB helpers, Open Library |
+| **Data** | `prisma/` | Schema, migrations, seed scripts |
+| **Styles** | `src/app/globals.css`, `src/app/shelfle.css` | Global + Shelfle full-screen |
+
+## Frontend map (`src/app`)
+
+| Path | Purpose |
+|------|---------|
+| `/` | Home / café landing |
+| `/search` | Catalog browse (local DB) + optional web search |
+| `/library` | Signed-in shelf (`BookLog`) |
+| `/daily` | Shelfle daily game |
+| `/friends` | Friend search, requests, list |
+| `/readers/[userId]` | Public profile + add/accept friend |
+| `/me` | Own profile edit |
+| `/forums` | Club forums |
+| `/api/shelfle/*` | Shelfle day lock helpers |
+| `/api/auth/*` | Auth.js |
+
+## Backend / domain map (`src/lib`)
+
+| Module | Own |
+|--------|-----|
+| `auth.ts` / `session.ts` / `security.ts` / `profanity.ts` | Auth + input hardening |
+| `prisma.ts` | DB client |
+| `books.ts` / `openlibrary.ts` / `covers.ts` | Catalog + Open Library |
+| `friends.ts` | Friendship queries / status |
+| `forums.ts` | Forums |
+| `daily-game.ts` | Shelfle day prompts, scoring, leaderboard |
+| `shelfle/` | **Answer validation entry** (`validate-answer.ts`) |
+| `shelfle-bank.ts` / `shelfle-extra.ts` / `shelfle-mega.ts` | Prompt + answer banks |
+| `shelfle-match.ts` / `shelfle-resolve.ts` | Fuzzy match + OL resolve |
+| `actions.ts` | All server actions (keep thin; call domain libs) |
+
+## Shelfle answer pipeline
+
+```
+Player submit → actions.submitDailyAnswer
+  → sanitize name (profanity) + answer
+  → shelfle/validate-answer
+       1. bank / fuzzy / Open Library (resolveShelfleAnswer)
+       2. optional LLM if SHELFLE_LLM_URL or OPENAI_API_KEY is set
+  → scoreMatched / DailyAnswer row
+```
+
+When improving “wrong answers rejected” or “more titles accepted,” change **`src/lib/shelfle/`** + banks — not `DailyGame.tsx`.
+
+## Friends pipeline
+
+```
+/friends or /readers/[id]
+  → sendFriendRequest / respondFriendRequest / cancelFriendRequest
+  → Friendship PENDING | ACCEPTED
+  → Notification friend_request | friend_accept
+```
+
+Status helpers: `getFriendshipStatus`, `searchReaders` (includes `friendStatus`).
+
+## Catalog growth
+
+| Script | When |
+|--------|------|
+| `npm run seed:books` | Small curated list |
+| `npm run seed:catalog` | Hundreds via Open Library subjects (manual / ops) |
+| `npm run seed:bootstrap` | Deploy: only if catalog nearly empty |
+
+Browse reads **Postgres**, not live OL.
+
+## Conventions for adjustments
+
+1. **UI copy / layout** → `src/app/...` or `src/components/...` + CSS  
+2. **Rules / scoring / matching** → `src/lib/...` (never only in the component)  
+3. **Schema changes** → `prisma/schema.prisma` + migration  
+4. **Ship notes** → `CHANGELOG.md`  
+5. Prefer extending existing modules over new parallel systems  
+
+## Env knobs (Shelfle LLM optional)
+
+| Var | Effect |
+|-----|--------|
+| `OPENAI_API_KEY` | Enable LLM fallback judge via OpenAI |
+| `SHELFLE_LLM_URL` | Custom judge endpoint (JSON in/out) |
+| `SHELFLE_LLM_MODEL` | Model id (default `gpt-4o-mini`) |

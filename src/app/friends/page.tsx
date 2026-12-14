@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
 import {
+  cancelFriendRequest,
   respondFriendRequest,
   sendFriendRequest,
 } from "@/lib/actions";
@@ -115,12 +116,44 @@ export default async function FriendsPage({ searchParams }: Props) {
                       ) : null}
                     </div>
                   </Link>
-                  <form action={sendFriendRequest}>
-                    <input type="hidden" name="toUserId" value={person.id} />
-                    <button type="submit" className="btn-secondary btn-compact">
-                      Add
-                    </button>
-                  </form>
+                  {person.friendStatus === "friends" ? (
+                    <span className="friend-status-pill">Friends</span>
+                  ) : person.friendStatus === "pending_out" ? (
+                    <form action={cancelFriendRequest}>
+                      <input
+                        type="hidden"
+                        name="friendshipId"
+                        value={person.friendshipId || ""}
+                      />
+                      <button type="submit" className="btn-secondary btn-compact">
+                        Cancel
+                      </button>
+                    </form>
+                  ) : person.friendStatus === "pending_in" &&
+                    person.friendshipId ? (
+                    <form action={respondFriendRequest} className="cta-row">
+                      <input
+                        type="hidden"
+                        name="friendshipId"
+                        value={person.friendshipId}
+                      />
+                      <button
+                        type="submit"
+                        name="decision"
+                        value="accept"
+                        className="btn-primary btn-compact"
+                      >
+                        Accept
+                      </button>
+                    </form>
+                  ) : (
+                    <form action={sendFriendRequest}>
+                      <input type="hidden" name="toUserId" value={person.id} />
+                      <button type="submit" className="btn-secondary btn-compact">
+                        Add
+                      </button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
@@ -177,6 +210,12 @@ export default async function FriendsPage({ searchParams }: Props) {
                   <strong>{req.toUser.name || "Reader"}</strong>
                   <span>Pending</span>
                 </Link>
+                <form action={cancelFriendRequest}>
+                  <input type="hidden" name="friendshipId" value={req.id} />
+                  <button type="submit" className="btn-secondary btn-compact">
+                    Cancel
+                  </button>
+                </form>
               </li>
             ))}
           </ul>

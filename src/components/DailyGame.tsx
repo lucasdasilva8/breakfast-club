@@ -153,6 +153,9 @@ export function DailyGame({
 
   const draftRef = useRef(draft);
   const submittingRef = useRef(false);
+  const submitAnswerRef = useRef<(raw: string, timedOut?: boolean) => void>(
+    () => {}
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   draftRef.current = draft;
@@ -300,6 +303,8 @@ export function DailyGame({
     ]
   );
 
+  submitAnswerRef.current = submitAnswer;
+
   const fieldStats = useMemo(() => {
     const scores = board.map((r) => r.totalScore);
     const yours =
@@ -318,7 +323,7 @@ export function DailyGame({
     return { curve, pct, yours, youX, n: withYou.length };
   }, [board, finished, playerKey, score]);
 
-  // 25s round timer while actively answering
+  // 25s round timer — deps avoid submitAnswer identity so timeout can’t remount/reset
   useEffect(() => {
     if (phase !== "play" || finished || reveal || !current || !playerKey) {
       return;
@@ -333,11 +338,11 @@ export function DailyGame({
       setSecondsLeft(left);
       if (left <= 0) {
         window.clearInterval(id);
-        submitAnswer(draftRef.current, true);
+        submitAnswerRef.current(draftRef.current, true);
       }
     }, 200);
     return () => window.clearInterval(id);
-  }, [phase, finished, reveal, current?.index, playerKey, timerKey, submitAnswer]);
+  }, [phase, finished, reveal, current?.index, playerKey, timerKey]);
 
   useEffect(() => {
     if (phase === "play" && !finished && !reveal && current) {
@@ -611,10 +616,15 @@ export function DailyGame({
                 <input
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value.slice(0, 24))}
+                  onBlur={() => {
+                    const cleaned = displayName.trim().slice(0, 24);
+                    if (!cleaned) setDisplayName("Reader");
+                  }}
                   maxLength={24}
                   disabled={answers.length > 0}
                   aria-label="Nickname"
                   placeholder="nickname"
+                  autoComplete="nickname"
                 />
               </label>
             </>

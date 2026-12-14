@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sanitizeUserText } from "@/lib/security";
+import { cleanPublicName, sanitizeUserText } from "@/lib/security";
 import type { BookLogStatus } from "@/lib/types";
 
 const ID_RE = /^[a-zA-Z0-9_-]{6,128}$/;
@@ -804,12 +804,22 @@ export async function sendFriendRequest(formData: FormData): Promise<void> {
   });
 
   if (existing) {
+    // They already sent us a request — accepting by adding back
     if (existing.status === "PENDING" && existing.toUserId === session.user.id) {
       await prisma.friendship.update({
         where: { id: existing.id },
         data: { status: "ACCEPTED" },
       });
+      await prisma.notification.create({
+        data: {
+          userId: existing.fromUserId,
+          fromUserId: session.user.id,
+          kind: "friend_accept",
+          message: `${session.user.name || "A reader"} accepted your friend request.`,
+        },
+      });
     }
+    // Already friends or we already sent — no-op
   } else {
     await prisma.friendship.create({
       data: {
@@ -834,6 +844,7 @@ export async function sendFriendRequest(formData: FormData): Promise<void> {
   }
 
   revalidatePath(`/readers/${toUserId}`);
+  revalidatePath(`/readers/${session.user.id}`);
   revalidatePath("/friends");
   revalidatePath("/me");
 }
@@ -871,6 +882,31 @@ export async function respondFriendRequest(formData: FormData): Promise<void> {
   revalidatePath("/friends");
   revalidatePath("/me");
   revalidatePath(`/readers/${row.fromUserId}`);
+  revalidatePath(`/readers/${session.user.id}`);
+}
+
+/** Cancel an outgoing pending friend request. */
+export async function cancelFriendRequest(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const friendshipId = formData.get("friendshipId")?.toString();
+  if (!validId(friendshipId)) return;
+
+  const row = await prisma.friendship.findUnique({ where: { id: friendshipId } });
+  if (
+    !row ||
+    row.fromUserId !== session.user.id ||
+    row.status !== "PENDING"
+  ) {
+    return;
+  }
+
+  await prisma.friendship.delete({ where: { id: friendshipId } });
+  revalidatePath("/friends");
+  revalidatePath("/me");
+  revalidatePath(`/readers/${row.toUserId}`);
+  revalidatePath(`/readers/${session.user.id}`);
 }
 
 export async function cheerCurrentRead(formData: FormData): Promise<void> {
@@ -1011,10 +1047,15 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
   promptIndex?: number;
 }> {
   const playerKey = formData.get("playerKey")?.toString() || "";
-  const displayName = sanitizeUserText(
+  const nameCheck = cleanPublicName(
     formData.get("displayName")?.toString() || "Reader",
-    24
-  ) || "Reader";
+    24,
+    "Reader"
+  );
+  if (!nameCheck.ok) {
+    return { ok: false, message: nameCheck.message };
+  }
+  const displayName = nameCheck.value;
   const promptIndex = Number(formData.get("promptIndex"));
   const answerRaw = sanitizeUserText(formData.get("answer")?.toString() || "", 80);
 
@@ -1041,7 +1082,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     todayUtcDate,
     tierLabel,
   } = await import("@/lib/daily-game");
-  const { resolveShelfleAnswer } = await import("@/lib/shelfle-resolve");
+  const { validateShelfleAnswer } = await import("@/lib/shelfle");
   const date = todayUtcDate();
   const day = await ensureShelfleDay(date);
   const prompts = day.prompts;
@@ -1091,7 +1132,7 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     });
   }
 
-  const resolved = await resolveShelfleAnswer(def, answerRaw);
+  const resolved = await validateShelfleAnswer(def, answerRaw);
   const scored = resolved
     ? scoreMatched(resolved.tier, promptIndex)
     : { tier: "common" as const, points: 0 };

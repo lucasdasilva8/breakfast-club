@@ -202,7 +202,7 @@ export async function searchReaders(query: string, excludeUserId?: string) {
   const q = query.trim();
   if (q.length < 2) return [];
 
-  return prisma.user.findMany({
+  const people = await prisma.user.findMany({
     where: {
       AND: [
         excludeUserId ? { id: { not: excludeUserId } } : {},
@@ -227,5 +227,46 @@ export async function searchReaders(query: string, excludeUserId?: string) {
     },
     take: 12,
     orderBy: { createdAt: "desc" },
+  });
+
+  if (!excludeUserId || !people.length) {
+    return people.map((p) => ({
+      ...p,
+      friendStatus: "none" as FriendStatus,
+      friendshipId: null as string | null,
+    }));
+  }
+
+  const ids = people.map((p) => p.id);
+  const rows = await prisma.friendship.findMany({
+    where: {
+      OR: [
+        { fromUserId: excludeUserId, toUserId: { in: ids } },
+        { fromUserId: { in: ids }, toUserId: excludeUserId },
+      ],
+    },
+  });
+
+  const metaById = new Map<
+    string,
+    { friendStatus: FriendStatus; friendshipId: string | null }
+  >();
+  for (const row of rows) {
+    const other =
+      row.fromUserId === excludeUserId ? row.toUserId : row.fromUserId;
+    let friendStatus: FriendStatus = "none";
+    if (row.status === "ACCEPTED") friendStatus = "friends";
+    else if (row.fromUserId === excludeUserId) friendStatus = "pending_out";
+    else friendStatus = "pending_in";
+    metaById.set(other, { friendStatus, friendshipId: row.id });
+  }
+
+  return people.map((p) => {
+    const meta = metaById.get(p.id);
+    return {
+      ...p,
+      friendStatus: meta?.friendStatus || ("none" as FriendStatus),
+      friendshipId: meta?.friendshipId || null,
+    };
   });
 }

@@ -9,6 +9,13 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Platform hygiene: timer, names, friends, Shelfle validator, architecture map
+- Shelfle timer no longer resets when it hits 0 (submit via ref; effect deps fixed)
+- Public nickname / display-name profanity filter
+- Friends: search shows Friends / Cancel / Accept; mutual-add notifies; cancel outgoing
+- `src/lib/shelfle/validate-answer.ts` — bank → OL → optional LLM judge
+- `docs/ARCHITECTURE.md` — frontend/backend map for future fixes
+
 ### Bulk catalog seeder — `3318a97`
 - `npm run seed:catalog` pulls hundreds of Open Library titles (subjects + staples) into Postgres
 - Browse catalog limit raised to 1000 so larger shelves show up on the site

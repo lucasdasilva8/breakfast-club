@@ -3254,6 +3254,32 @@ main {
   font-size: 0.9rem;
 }
 
+.friend-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted, #6b5a4a);
+  background: color-mix(in srgb, var(--paper, #fff) 70%, #e8dcc8);
+}
+
+.friend-result-list .cta-row {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.friend-chip-row li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
 .friend-chip span {
   font-size: 0.75rem;
   color: var(--ink-soft);
