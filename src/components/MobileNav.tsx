@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/search", label: "Browse" },
   { href: "/forums", label: "Chapters" },
   { href: "/library", label: "Library" },
+  { href: "/friends", label: "Friends" },
   { href: "/suggest", label: "Suggest" },
   { href: "/#how-it-works", label: "How it works" },
 ] as const;

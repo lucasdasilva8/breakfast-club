@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { deleteComment } from "@/lib/actions";
 import { CommentForm } from "@/components/CommentForm";
 import { hasExampleNotes, isExampleNoteEmail } from "@/lib/examples";
@@ -72,7 +73,13 @@ function CommentItem({
       </div>
       <div className="comment-main">
         <header className="comment-meta">
-          <strong>{displayName}</strong>
+          {isExample ? (
+            <strong>{displayName}</strong>
+          ) : (
+            <Link href={`/readers/${comment.userId}`} className="comment-author">
+              <strong>{displayName}</strong>
+            </Link>
+          )}
           {isExample ? <span className="example-pill">Example</span> : null}
           {where ? <span className="anchor-pill">{where}</span> : null}
           <time dateTime={comment.createdAt.toISOString()}>

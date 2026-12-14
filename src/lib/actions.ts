@@ -685,3 +685,182 @@ export async function importShelfCsv(formData: FormData): Promise<{
     }.`,
   };
 }
+
+export async function updateReaderProfile(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bio = sanitizeUserText(formData.get("bio")?.toString() || "", 160);
+  const favoriteWorkId = formData.get("favoriteWorkId")?.toString().trim() || "";
+  const clearFavorite = formData.get("clearFavorite")?.toString() === "1";
+
+  let favoriteBookId: string | null | undefined = undefined;
+  if (clearFavorite) {
+    favoriteBookId = null;
+  } else if (favoriteWorkId) {
+    const book = await prisma.book.findUnique({
+      where: { openLibraryWorkId: favoriteWorkId },
+      select: { id: true },
+    });
+    if (book) favoriteBookId = book.id;
+  }
+
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: {
+      bio,
+      ...(favoriteBookId !== undefined ? { favoriteBookId } : {}),
+    },
+  });
+
+  revalidatePath("/me");
+  revalidatePath(`/readers/${session.user.id}`);
+  revalidatePath("/friends");
+}
+
+export async function sendFriendRequest(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const toUserId = formData.get("toUserId")?.toString();
+  if (!validId(toUserId) || toUserId === session.user.id) return;
+
+  const existing = await prisma.friendship.findFirst({
+    where: {
+      OR: [
+        { fromUserId: session.user.id, toUserId },
+        { fromUserId: toUserId, toUserId: session.user.id },
+      ],
+    },
+  });
+
+  if (existing) {
+    if (existing.status === "PENDING" && existing.toUserId === session.user.id) {
+      await prisma.friendship.update({
+        where: { id: existing.id },
+        data: { status: "ACCEPTED" },
+      });
+    }
+  } else {
+    await prisma.friendship.create({
+      data: {
+        fromUserId: session.user.id,
+        toUserId,
+        status: "PENDING",
+      },
+    });
+
+    const from = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { name: true },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: toUserId,
+        fromUserId: session.user.id,
+        kind: "friend_request",
+        message: `${from?.name || "Someone"} wants to be friends on Breakfast Club.`,
+      },
+    });
+  }
+
+  revalidatePath(`/readers/${toUserId}`);
+  revalidatePath("/friends");
+  revalidatePath("/me");
+}
+
+export async function respondFriendRequest(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const friendshipId = formData.get("friendshipId")?.toString();
+  const decision = formData.get("decision")?.toString();
+  if (!validId(friendshipId) || !["accept", "decline"].includes(decision || "")) {
+    return;
+  }
+
+  const row = await prisma.friendship.findUnique({ where: { id: friendshipId } });
+  if (!row || row.toUserId !== session.user.id || row.status !== "PENDING") return;
+
+  if (decision === "accept") {
+    await prisma.friendship.update({
+      where: { id: friendshipId },
+      data: { status: "ACCEPTED" },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: row.fromUserId,
+        fromUserId: session.user.id,
+        kind: "friend_accept",
+        message: `${session.user.name || "A reader"} accepted your friend request.`,
+      },
+    });
+  } else {
+    await prisma.friendship.delete({ where: { id: friendshipId } });
+  }
+
+  revalidatePath("/friends");
+  revalidatePath("/me");
+  revalidatePath(`/readers/${row.fromUserId}`);
+}
+
+export async function cheerCurrentRead(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const toUserId = formData.get("toUserId")?.toString();
+  const bookId = formData.get("bookId")?.toString();
+  if (!validId(toUserId) || !validId(bookId) || toUserId === session.user.id) {
+    return;
+  }
+
+  const friends = await prisma.friendship.findFirst({
+    where: {
+      status: "ACCEPTED",
+      OR: [
+        { fromUserId: session.user.id, toUserId },
+        { fromUserId: toUserId, toUserId: session.user.id },
+      ],
+    },
+  });
+  if (!friends) return;
+
+  const reading = await prisma.bookLog.findFirst({
+    where: { userId: toUserId, bookId, status: "READING" },
+  });
+  if (!reading) return;
+
+  await prisma.profileCheer.upsert({
+    where: {
+      fromUserId_toUserId_bookId: {
+        fromUserId: session.user.id,
+        toUserId,
+        bookId,
+      },
+    },
+    create: {
+      fromUserId: session.user.id,
+      toUserId,
+      bookId,
+    },
+    update: {},
+  });
+
+  const book = await prisma.book.findUnique({
+    where: { id: bookId },
+    select: { title: true, openLibraryWorkId: true },
+  });
+
+  await prisma.notification.create({
+    data: {
+      userId: toUserId,
+      fromUserId: session.user.id,
+      bookId,
+      kind: "profile_cheer",
+      message: `${session.user.name || "A friend"} cheered your read of ${book?.title || "a book"}.`,
+    },
+  });
+
+  revalidatePath(`/readers/${toUserId}`);
+  revalidatePath("/me");
+}

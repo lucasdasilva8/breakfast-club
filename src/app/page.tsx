@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookCard } from "@/components/BookCard";
 import { BookCover } from "@/components/BookCover";
 import { BrowseRail } from "@/components/BrowseRail";
+import { HowItWorks } from "@/components/HowItWorks";
 import { MarginNotePreview } from "@/components/MarginNotePreview";
 import { Reveal } from "@/components/Reveal";
 import {
@@ -191,6 +192,13 @@ export default async function HomePage() {
           <p className="hero-lede">
             Chapter notes with other readers.
           </p>
+          <div className="hero-flow" aria-hidden>
+            <span>Browse</span>
+            <span>→</span>
+            <span>Chapter</span>
+            <span>→</span>
+            <span>Friends</span>
+          </div>
           <div className="cta-row">
             <Link href="/search" className="btn-primary">
               Browse books
@@ -255,27 +263,16 @@ export default async function HomePage() {
         ) : null}
 
         <Reveal>
-          <section className="section values-section" id="how-it-works">
-            <h2>How it works</h2>
-            <div className="values-grid">
-              <article>
-                <h3>Browse a book</h3>
-                <p>Pick a title. We don’t host the text — use your own copy.</p>
-              </article>
-              <article>
-                <h3>Open a chapter</h3>
-                <p>Leave a note or reply. Spoilers stay behind chapter locks.</p>
-              </article>
-              <article>
-                <h3>Save your shelf</h3>
-                <p>Want / reading / finished — jump back when you’re ready.</p>
-              </article>
-            </div>
-            {marginPreview ? (
-              <MarginNotePreview preview={marginPreview} />
-            ) : null}
-          </section>
+          <HowItWorks />
         </Reveal>
+
+        {marginPreview ? (
+          <Reveal>
+            <section className="section">
+              <MarginNotePreview preview={marginPreview} />
+            </section>
+          </Reveal>
+        ) : null}
 
         {clubActivity.length ? (
           <Reveal>

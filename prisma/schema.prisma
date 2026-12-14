@@ -14,6 +14,9 @@ model User {
   emailVerified DateTime?
   image         String?
   passwordHash  String?
+  /// Short public caption on the reader profile
+  bio           String         @default("")
+  favoriteBookId String?
   accounts      Account[]
   sessions      Session[]
   comments         Comment[]
@@ -27,7 +30,43 @@ model User {
   buddyMemberships   BuddyMember[]
   notifications      Notification[] @relation("NotifyUser")
   notificationsFrom  Notification[] @relation("NotifyFrom")
+  favoriteBook       Book?          @relation("FavoriteBook", fields: [favoriteBookId], references: [id], onDelete: SetNull)
+  friendshipsSent    Friendship[]   @relation("FriendFrom")
+  friendshipsReceived Friendship[]  @relation("FriendTo")
+  cheersSent         ProfileCheer[] @relation("CheerFrom")
+  cheersReceived     ProfileCheer[] @relation("CheerTo")
   createdAt        DateTime       @default(now())
+}
+
+/// PENDING | ACCEPTED
+model Friendship {
+  id         String   @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  fromUser   User     @relation("FriendFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User     @relation("FriendTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, status])
+  @@index([fromUserId, status])
+}
+
+/// Fun “nice pick!” on someone’s currently-reading book
+model ProfileCheer {
+  id         String   @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  bookId     String
+  createdAt  DateTime @default(now())
+  fromUser   User     @relation("CheerFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User     @relation("CheerTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId, bookId])
+  @@index([toUserId, createdAt])
 }
 
 model Account {
@@ -81,6 +120,8 @@ model Book {
   suggestions       BookSuggestion[]
   buddyInvites      BuddyInvite[]
   notifications     Notification[]
+  favoritedBy       User[]           @relation("FavoriteBook")
+  profileCheers     ProfileCheer[]
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 }

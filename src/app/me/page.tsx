@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { markNotificationsRead } from "@/lib/actions";
+import {
+  markNotificationsRead,
+  updateReaderProfile,
+} from "@/lib/actions";
 import { auth } from "@/lib/auth";
+import { listAcceptedFriends } from "@/lib/friends";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "Profile" };
@@ -16,54 +20,170 @@ export default async function MePage() {
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     include: {
+      favoriteBook: {
+        select: {
+          title: true,
+          openLibraryWorkId: true,
+          coverUrl: true,
+        },
+      },
       _count: { select: { comments: true, bookLogs: true } },
     },
   });
 
   if (!user) redirect("/login");
 
-  const notifications = await prisma.notification.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: {
-      book: { select: { title: true, openLibraryWorkId: true } },
-      chapter: { select: { id: true, title: true } },
-      fromUser: { select: { name: true } },
-    },
-  });
+  const [notifications, friends, finishedBooks, reading] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: {
+        book: { select: { title: true, openLibraryWorkId: true } },
+        chapter: { select: { id: true, title: true } },
+        fromUser: { select: { name: true, id: true } },
+      },
+    }),
+    listAcceptedFriends(user.id),
+    prisma.bookLog.findMany({
+      where: { userId: user.id, status: "FINISHED" },
+      include: {
+        book: {
+          select: { title: true, openLibraryWorkId: true },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 40,
+    }),
+    prisma.bookLog.findFirst({
+      where: { userId: user.id, status: "READING" },
+      include: {
+        book: { select: { title: true, openLibraryWorkId: true } },
+      },
+    }),
+  ]);
 
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
     <div className="page-shell">
-      <h1 className="page-title">{user.name || "Reader"}</h1>
-      <p className="section-intro">
-        {user.email}
-        {user.image ? " · signed in with linked account" : null}
-      </p>
-      <p className="muted-note">
-        {user._count.bookLogs} book{user._count.bookLogs === 1 ? "" : "s"} on your
-        shelves · {user._count.comments} margin note
-        {user._count.comments === 1 ? "" : "s"}
-      </p>
-      <div className="cta-row" style={{ marginTop: "1.5rem" }}>
-        <Link href="/library" className="btn-primary">
-          My library
-        </Link>
-        <Link href="/search" className="btn-secondary">
-          Find a book
-        </Link>
-      </div>
+      <header className="me-hero">
+        <div>
+          <p className="hero-eyebrow">Your desk</p>
+          <h1 className="page-title">{user.name || "Reader"}</h1>
+          <p className="section-intro">
+            {user.email}
+            {reading ? ` · reading ${reading.book.title}` : null}
+          </p>
+          <p className="muted-note">
+            {user._count.bookLogs} shelf title
+            {user._count.bookLogs === 1 ? "" : "s"} · {user._count.comments}{" "}
+            note{user._count.comments === 1 ? "" : "s"} · {friends.length}{" "}
+            friend{friends.length === 1 ? "" : "s"}
+          </p>
+        </div>
+        <div className="cta-row">
+          <Link href={`/readers/${user.id}`} className="btn-primary">
+            Public profile
+          </Link>
+          <Link href="/friends" className="btn-secondary">
+            Friends
+          </Link>
+          <Link href="/library" className="btn-secondary">
+            Library
+          </Link>
+        </div>
+      </header>
 
-      <section className="section" style={{ marginTop: "2rem" }}>
+      <section className="section profile-edit-panel">
+        <h2>Caption & favorite</h2>
+        <p className="section-intro">
+          Friends see this on your public profile. Keep the caption short.
+        </p>
+        <form action={updateReaderProfile} className="profile-edit-form">
+          <label>
+            Caption
+            <textarea
+              name="bio"
+              rows={2}
+              maxLength={160}
+              defaultValue={user.bio}
+              placeholder="Coffee, rainy chapters, slow burns…"
+            />
+          </label>
+          <label>
+            Favorite book (from your finished shelf)
+            <select
+              name="favoriteWorkId"
+              defaultValue={user.favoriteBook?.openLibraryWorkId || ""}
+            >
+              <option value="">Pick one…</option>
+              {finishedBooks.map((log) => (
+                <option
+                  key={log.book.openLibraryWorkId}
+                  value={log.book.openLibraryWorkId}
+                >
+                  {log.book.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {user.favoriteBook ? (
+            <label className="profile-clear-fav">
+              <input type="checkbox" name="clearFavorite" value="1" />
+              Clear favorite
+            </label>
+          ) : (
+            <p className="muted-note">
+              Finish a book (or mark one finished) to choose a favorite.
+            </p>
+          )}
+          <button type="submit" className="btn-primary">
+            Save profile
+          </button>
+        </form>
+      </section>
+
+      <section className="section">
         <div className="section-head">
           <div>
-            <h2>Buddy pings</h2>
+            <h2>Friends snapshot</h2>
+            <p className="section-intro">
+              {friends.length
+                ? "Open a profile to cheer their current read."
+                : "Add friends to see shelves and captions."}
+            </p>
+          </div>
+          <Link href="/friends" className="btn-secondary btn-compact">
+            Manage friends
+          </Link>
+        </div>
+        {friends.length ? (
+          <ul className="friend-chip-row">
+            {friends.slice(0, 8).map((f) => (
+              <li key={f.id}>
+                <Link href={`/readers/${f.id}`} className="friend-chip">
+                  <strong>{f.name || "Reader"}</strong>
+                  {f.bio ? <span>{f.bio}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty-state">
+            <Link href="/friends">Find readers</Link> to start your circle.
+          </p>
+        )}
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <div>
+            <h2>Pings</h2>
             <p className="section-intro">
               {unread
-                ? `${unread} unread — friends reaching chapters you annotated.`
-                : "Quiet for now. Buddy reads will ping you here."}
+                ? `${unread} unread`
+                : "Buddy reads, friend requests, and cheers land here."}
             </p>
           </div>
           {unread ? (
@@ -83,6 +203,11 @@ export default async function MePage() {
                 className={`notify-item${n.read ? "" : " unread"}`}
               >
                 <p>{n.message}</p>
+                {n.fromUser ? (
+                  <Link href={`/readers/${n.fromUser.id}`}>
+                    View {n.fromUser.name || "reader"} →
+                  </Link>
+                ) : null}
                 {n.book && n.chapter ? (
                   <Link
                     href={`/books/${n.book.openLibraryWorkId}/chapters/${n.chapter.id}`}
@@ -94,7 +219,7 @@ export default async function MePage() {
             ))}
           </ul>
         ) : (
-          <p className="empty-state">No buddy pings yet.</p>
+          <p className="empty-state">No pings yet.</p>
         )}
       </section>
     </div>
