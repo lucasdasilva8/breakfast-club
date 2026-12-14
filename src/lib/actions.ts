@@ -13,6 +13,8 @@ function validId(value: string | null | undefined): value is string {
   return !!value && ID_RE.test(value);
 }
 
+const LOCATIONS = new Set(["BEGINNING", "MIDDLE", "END"]);
+
 export async function createComment(formData: FormData): Promise<void> {
   const session = await auth();
   if (!session?.user?.id) return;
@@ -21,6 +23,9 @@ export async function createComment(formData: FormData): Promise<void> {
   const chapterId = formData.get("chapterId")?.toString();
   const parentId = formData.get("parentId")?.toString() || null;
   const workId = formData.get("workId")?.toString();
+  const locationRaw = formData.get("location")?.toString().toUpperCase() || "";
+  const location = LOCATIONS.has(locationRaw) ? locationRaw : "";
+  const quote = sanitizeUserText(formData.get("quote")?.toString() || "", 280);
 
   if (!body || !validId(chapterId)) return;
   if (parentId && !validId(parentId)) return;
@@ -31,6 +36,8 @@ export async function createComment(formData: FormData): Promise<void> {
       chapterId,
       userId: session.user.id,
       parentId,
+      location: parentId ? "" : location,
+      quote: parentId ? "" : quote,
     },
   });
 
@@ -136,12 +143,109 @@ export async function setCurrentChapter(formData: FormData): Promise<void> {
     },
   });
 
+  await notifyBuddyChapterReached({
+    readerId: session.user.id,
+    bookId,
+    chapterId,
+  });
+
   if (workId) {
     revalidatePath(`/books/${workId}`);
     revalidatePath(`/books/${workId}/chapters/${chapterId}`);
   }
   revalidatePath("/library");
+  revalidatePath("/me");
   revalidatePath("/");
+}
+
+async function notifyBuddyChapterReached(opts: {
+  readerId: string;
+  bookId: string;
+  chapterId: string;
+}) {
+  const memberships = await prisma.buddyMember.findMany({
+    where: { userId: opts.readerId },
+    include: {
+      invite: { include: { members: true, host: true, book: true } },
+    },
+  });
+  const relevant = memberships.filter((m) => m.invite.bookId === opts.bookId);
+  if (!relevant.length) {
+    // Also check if reader is host of an invite for this book
+    const hosted = await prisma.buddyInvite.findMany({
+      where: { hostId: opts.readerId, bookId: opts.bookId },
+      include: { members: true, book: true },
+    });
+    for (const invite of hosted) {
+      await pingBuddiesForChapter({
+        inviteId: invite.id,
+        hostId: invite.hostId,
+        memberIds: invite.members.map((m) => m.userId),
+        readerId: opts.readerId,
+        bookId: opts.bookId,
+        chapterId: opts.chapterId,
+        bookTitle: invite.book.title,
+      });
+    }
+    return;
+  }
+
+  for (const m of relevant) {
+    await pingBuddiesForChapter({
+      inviteId: m.invite.id,
+      hostId: m.invite.hostId,
+      memberIds: m.invite.members.map((x) => x.userId),
+      readerId: opts.readerId,
+      bookId: opts.bookId,
+      chapterId: opts.chapterId,
+      bookTitle: m.invite.book.title,
+    });
+  }
+}
+
+async function pingBuddiesForChapter(opts: {
+  inviteId: string;
+  hostId: string;
+  memberIds: string[];
+  readerId: string;
+  bookId: string;
+  chapterId: string;
+  bookTitle: string;
+}) {
+  const chapter = await prisma.chapter.findUnique({
+    where: { id: opts.chapterId },
+  });
+  if (!chapter) return;
+
+  const commenters = await prisma.comment.findMany({
+    where: { chapterId: opts.chapterId },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+  const commenterIds = new Set(commenters.map((c) => c.userId));
+
+  const circle = new Set<string>([opts.hostId, ...opts.memberIds]);
+  circle.delete(opts.readerId);
+
+  const reader = await prisma.user.findUnique({
+    where: { id: opts.readerId },
+    select: { name: true },
+  });
+  const readerName = reader?.name || "A buddy";
+
+  for (const userId of circle) {
+    if (!commenterIds.has(userId)) continue;
+    await prisma.notification.create({
+      data: {
+        userId,
+        fromUserId: opts.readerId,
+        bookId: opts.bookId,
+        chapterId: opts.chapterId,
+        kind: "buddy_chapter",
+        message: `${readerName} reached ${chapter.title} of ${opts.bookTitle} — a chapter you left notes on.`,
+      },
+    });
+  }
 }
 
 export async function createForum(formData: FormData): Promise<void> {
@@ -292,4 +396,292 @@ export async function createForumComment(formData: FormData): Promise<void> {
     revalidatePath(`/forums/${slug}`);
     revalidatePath(`/forums/${slug}/posts/${postId}`);
   }
+}
+
+export async function resizeChapters(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bookId = formData.get("bookId")?.toString();
+  const workId = formData.get("workId")?.toString();
+  const count = Number(formData.get("chapterCount"));
+  if (!validId(bookId) || !Number.isInteger(count) || count < 1 || count > 120) {
+    return;
+  }
+
+  const book = await prisma.book.findUnique({
+    where: { id: bookId },
+    include: { chapters: { orderBy: { index: "asc" } } },
+  });
+  if (!book) return;
+
+  const current = book.chapters.length;
+  if (count > current) {
+    await prisma.chapter.createMany({
+      data: Array.from({ length: count - current }, (_, i) => ({
+        bookId,
+        index: current + i + 1,
+        title: `Chapter ${current + i + 1}`,
+      })),
+    });
+  } else if (count < current) {
+    const trailing = book.chapters.filter((c) => c.index > count);
+    for (const ch of trailing) {
+      const notes = await prisma.comment.count({ where: { chapterId: ch.id } });
+      if (notes > 0) continue; // never delete chapters with conversation
+      await prisma.chapter.delete({ where: { id: ch.id } });
+    }
+  }
+
+  const finalCount = await prisma.chapter.count({ where: { bookId } });
+  await prisma.book.update({
+    where: { id: bookId },
+    data: { chapterCount: finalCount, chaptersCustom: true },
+  });
+
+  if (workId) revalidatePath(`/books/${workId}`);
+}
+
+export async function renameChapters(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bookId = formData.get("bookId")?.toString();
+  const workId = formData.get("workId")?.toString();
+  const raw = formData.get("titles")?.toString() || "";
+  if (!validId(bookId) || !raw.trim()) return;
+
+  const titles = raw
+    .split("\n")
+    .map((line) => sanitizeUserText(line, 120))
+    .filter(Boolean)
+    .slice(0, 120);
+  if (!titles.length) return;
+
+  const book = await prisma.book.findUnique({
+    where: { id: bookId },
+    include: { chapters: { orderBy: { index: "asc" } } },
+  });
+  if (!book) return;
+
+  // Grow list if user pasted more titles than chapters exist.
+  if (titles.length > book.chapters.length) {
+    await prisma.chapter.createMany({
+      data: Array.from(
+        { length: titles.length - book.chapters.length },
+        (_, i) => ({
+          bookId,
+          index: book.chapters.length + i + 1,
+          title: `Chapter ${book.chapters.length + i + 1}`,
+        })
+      ),
+    });
+  }
+
+  const chapters = await prisma.chapter.findMany({
+    where: { bookId },
+    orderBy: { index: "asc" },
+  });
+
+  for (let i = 0; i < titles.length && i < chapters.length; i += 1) {
+    await prisma.chapter.update({
+      where: { id: chapters[i].id },
+      data: { title: titles[i] },
+    });
+  }
+
+  await prisma.book.update({
+    where: { id: bookId },
+    data: {
+      chapterCount: chapters.length,
+      chaptersCustom: true,
+    },
+  });
+
+  if (workId) revalidatePath(`/books/${workId}`);
+}
+
+export async function createBuddyInvite(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const bookId = formData.get("bookId")?.toString();
+  const workId = formData.get("workId")?.toString();
+  if (!validId(bookId)) return;
+
+  const existing = await prisma.buddyInvite.findFirst({
+    where: { bookId, hostId: session.user.id },
+    orderBy: { createdAt: "desc" },
+  });
+  if (existing) {
+    if (workId) redirect(`/books/${workId}?buddy=${existing.token}`);
+    return;
+  }
+
+  const token = `br_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+  const invite = await prisma.buddyInvite.create({
+    data: {
+      token,
+      bookId,
+      hostId: session.user.id,
+      members: {
+        create: { userId: session.user.id },
+      },
+    },
+  });
+
+  if (workId) redirect(`/books/${workId}?buddy=${invite.token}`);
+}
+
+export async function joinBuddyInvite(formData: FormData): Promise<void> {
+  const token = formData.get("token")?.toString() || "";
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect(`/login?callbackUrl=${encodeURIComponent(`/buddy/${token}`)}`);
+  }
+
+  const userId = session.user.id;
+  if (!/^br_[a-z0-9]{10,32}$/i.test(token)) return;
+
+  const invite = await prisma.buddyInvite.findUnique({
+    where: { token },
+    include: { book: true },
+  });
+  if (!invite) return;
+
+  await prisma.buddyMember.upsert({
+    where: {
+      inviteId_userId: { inviteId: invite.id, userId },
+    },
+    create: { inviteId: invite.id, userId },
+    update: {},
+  });
+
+  // Put the book on their shelf if missing.
+  await prisma.bookLog.upsert({
+    where: {
+      userId_bookId: { userId, bookId: invite.bookId },
+    },
+    create: {
+      userId,
+      bookId: invite.bookId,
+      status: "WANT_TO_READ",
+    },
+    update: {},
+  });
+
+  redirect(`/books/${invite.book.openLibraryWorkId}`);
+}
+
+export async function markNotificationsRead(): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+  await prisma.notification.updateMany({
+    where: { userId: session.user.id, read: false },
+    data: { read: true },
+  });
+  revalidatePath("/me");
+}
+
+export async function importShelfCsv(formData: FormData): Promise<{
+  imported: number;
+  skipped: number;
+  message: string;
+}> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return { imported: 0, skipped: 0, message: "Sign in to import." };
+  }
+
+  const file = formData.get("csv");
+  if (!(file instanceof File)) {
+    return { imported: 0, skipped: 0, message: "Choose a CSV file first." };
+  }
+  if (file.size > 2_000_000) {
+    return { imported: 0, skipped: 0, message: "CSV is too large (2MB max)." };
+  }
+
+  const text = await file.text();
+  const { parseShelfCsv } = await import("@/lib/csv-import");
+  const rows = parseShelfCsv(text).slice(0, 200);
+  if (!rows.length) {
+    return {
+      imported: 0,
+      skipped: 0,
+      message: "No readable rows — export from Goodreads or StoryGraph as CSV.",
+    };
+  }
+
+  const { searchBooks, workIdFromKey, coverUrlFromId, estimateChapterCount } =
+    await import("@/lib/openlibrary");
+  const { ensureBook } = await import("@/lib/books");
+
+  let imported = 0;
+  let skipped = 0;
+
+  for (const row of rows) {
+    try {
+      const docs = await searchBooks(
+        `${row.title} ${row.authors}`.trim(),
+        3
+      ).catch(() => []);
+      const doc = docs[0];
+      if (!doc?.key) {
+        skipped += 1;
+        continue;
+      }
+      const workId = workIdFromKey(doc.key);
+      const book = await ensureBook(
+        workId,
+        doc.number_of_pages_median
+          ? estimateChapterCount(doc.number_of_pages_median)
+          : undefined
+      );
+      if (!book) {
+        skipped += 1;
+        continue;
+      }
+
+      if (!book.coverUrl && doc.cover_i) {
+        await prisma.book.update({
+          where: { id: book.id },
+          data: { coverUrl: coverUrlFromId(doc.cover_i, "L") },
+        });
+      }
+
+      const now = new Date();
+      await prisma.bookLog.upsert({
+        where: {
+          userId_bookId: { userId, bookId: book.id },
+        },
+        create: {
+          userId,
+          bookId: book.id,
+          status: row.shelf,
+          startedAt:
+            row.shelf === "READING" || row.shelf === "FINISHED" ? now : null,
+          finishedAt: row.shelf === "FINISHED" ? now : null,
+        },
+        update: {
+          status: row.shelf,
+          finishedAt: row.shelf === "FINISHED" ? now : null,
+        },
+      });
+      imported += 1;
+      await new Promise((r) => setTimeout(r, 120));
+    } catch {
+      skipped += 1;
+    }
+  }
+
+  revalidatePath("/library");
+  revalidatePath("/");
+  return {
+    imported,
+    skipped,
+    message: `Imported ${imported} title${imported === 1 ? "" : "s"}${
+      skipped ? `, skipped ${skipped}` : ""
+    }.`,
+  };
 }

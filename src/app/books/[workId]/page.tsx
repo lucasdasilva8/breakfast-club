@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
+import { BuddyReadPanel } from "@/components/BuddyReadPanel";
+import { ChapterEditor } from "@/components/ChapterEditor";
 import { GenreTags } from "@/components/GenreTags";
 import { LogBookButtons } from "@/components/LogBookButtons";
 import { RatingForm } from "@/components/RatingForm";
@@ -10,10 +12,12 @@ import { formatBlurb } from "@/lib/blurbs";
 import { genresFromBook } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 import { getSessionSafe } from "@/lib/session";
+import { isChapterLocked, readerChapterIndex } from "@/lib/spoilers";
 import type { BookLogStatus } from "@/lib/types";
 
 type Props = {
   params: Promise<{ workId: string }>;
+  searchParams: Promise<{ buddy?: string }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -22,8 +26,9 @@ export async function generateMetadata({ params }: Props) {
   return { title: book?.title || "Book" };
 }
 
-export default async function BookPage({ params }: Props) {
+export default async function BookPage({ params, searchParams }: Props) {
   const { workId } = await params;
+  const { buddy } = await searchParams;
   const session = await getSessionSafe();
   const book = await ensureBook(workId);
   if (!book) notFound();
@@ -58,6 +63,8 @@ export default async function BookPage({ params }: Props) {
   );
   const genres = genresFromBook(book);
   const blurb = formatBlurb(book.description, 360);
+  const readerIndex = readerChapterIndex(book.chapters, log?.currentChapterId);
+  const finished = log?.status === "FINISHED";
 
   return (
     <div className="page-shell">
@@ -125,6 +132,13 @@ export default async function BookPage({ params }: Props) {
               signedIn={Boolean(session?.user)}
             />
           </div>
+
+          <BuddyReadPanel
+            bookId={book.id}
+            workId={workId}
+            signedIn={Boolean(session?.user)}
+            initialToken={buddy || null}
+          />
         </div>
       </div>
 
@@ -133,22 +147,43 @@ export default async function BookPage({ params }: Props) {
           <div>
             <h2 className="panel-heading">Chapters</h2>
             <p className="muted-note">
-              Pick the chapter you’re on — each one is its own margin thread.
+              Pick the chapter you’re on — later chapters stay shielded until
+              you catch up.
             </p>
           </div>
         </div>
+
+        <ChapterEditor
+          bookId={book.id}
+          workId={workId}
+          chapterCount={book.chapters.length}
+          titles={book.chapters.map((c) => c.title)}
+          signedIn={Boolean(session?.user)}
+        />
+
         <ul className="chapter-list">
           {book.chapters.map((chapter) => {
             const n = countMap.get(chapter.id) || 0;
+            const locked = isChapterLocked(chapter.index, readerIndex, {
+              signedIn: Boolean(session?.user),
+              finished,
+            });
             return (
               <li key={chapter.id}>
-                <Link href={`/books/${workId}/chapters/${chapter.id}`}>
+                <Link
+                  href={`/books/${workId}/chapters/${chapter.id}`}
+                  className={locked ? "chapter-locked" : undefined}
+                >
                   <span className="chapter-index">
                     {String(chapter.index).padStart(2, "0")}
                   </span>
                   <span className="chapter-title">{chapter.title}</span>
                   <span className={`chapter-notes${n ? " hot" : ""}`}>
-                    {n ? `${n} note${n === 1 ? "" : "s"}` : "Open"}
+                    {locked
+                      ? "Shielded"
+                      : n
+                        ? `${n} note${n === 1 ? "" : "s"}`
+                        : "Open"}
                   </span>
                 </Link>
               </li>

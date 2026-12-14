@@ -640,6 +640,197 @@ main {
   font-size: 0.95rem;
 }
 
+.comment-anchors {
+  display: grid;
+  gap: 0.65rem;
+}
+
+@media (min-width: 720px) {
+  .comment-anchors {
+    grid-template-columns: 0.9fr 1.4fr;
+  }
+}
+
+.comment-anchors label {
+  display: grid;
+  gap: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.comment-anchors select,
+.comment-anchors input {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.55rem 0.65rem;
+  border: 1.5px solid var(--game-frame);
+  background: var(--panel);
+  border-radius: 2px;
+}
+
+.anchor-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--game-frame);
+  background: color-mix(in srgb, var(--yellow) 28%, var(--panel));
+  border-radius: 999px;
+}
+
+.comment-quote {
+  margin: 0 0 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-left: 3px solid var(--yellow-deep);
+  background: color-mix(in srgb, var(--yellow) 12%, var(--panel));
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.spoiler-shield {
+  padding: 1.25rem;
+  border: 2px dashed var(--game-frame);
+  background: color-mix(in srgb, var(--paper-deep) 55%, var(--panel));
+  border-radius: 4px;
+  filter: none;
+}
+
+.spoiler-shield-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+.chapter-list a.chapter-locked {
+  opacity: 0.72;
+  background: color-mix(in srgb, var(--paper-deep) 40%, var(--panel));
+}
+
+.chapter-list a.chapter-locked .chapter-notes {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.chapter-editor {
+  margin: 0.75rem 0 1rem;
+}
+
+.chapter-editor-panel {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--game-frame);
+  background: var(--panel);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--yellow) 50%, var(--moss));
+  border-radius: 4px;
+  display: grid;
+  gap: 1rem;
+}
+
+.chapter-editor-form {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.chapter-editor-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.chapter-editor-form input,
+.chapter-editor-form textarea {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.6rem 0.7rem;
+  border: 1.5px solid var(--game-frame);
+  background: color-mix(in srgb, var(--cream) 80%, white);
+  border-radius: 2px;
+}
+
+.buddy-panel,
+.csv-import {
+  margin: 1.15rem 0;
+  padding: 1rem;
+  border: 2px solid var(--game-frame);
+  background: color-mix(in srgb, var(--yellow) 12%, var(--panel));
+  box-shadow: 3px 3px 0 var(--moss-bright);
+  border-radius: 4px;
+}
+
+.buddy-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.buddy-link {
+  flex: 1;
+  min-width: 12rem;
+  padding: 0.55rem 0.65rem;
+  border: 1.5px solid var(--game-frame);
+  background: var(--panel);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.buddy-join {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+  max-width: 40rem;
+}
+
+@media (min-width: 720px) {
+  .buddy-join {
+    grid-template-columns: auto 1fr;
+  }
+}
+
+.csv-import-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  max-width: 28rem;
+}
+
+.csv-import-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.notify-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.notify-item {
+  padding: 0.85rem 0.95rem;
+  border: 2px solid color-mix(in srgb, var(--game-frame) 60%, var(--rule));
+  background: var(--panel);
+  border-radius: 3px;
+}
+
+.notify-item.unread {
+  border-color: var(--game-frame);
+  box-shadow: 2px 2px 0 var(--yellow);
+}
+
+.notify-item p {
+  margin: 0 0 0.35rem;
+}
+
 .values-section {
   background: color-mix(in srgb, var(--panel) 70%, transparent);
   border: 3px solid var(--game-frame);

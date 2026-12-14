@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { markNotificationsRead } from "@/lib/actions";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -21,6 +22,19 @@ export default async function MePage() {
 
   if (!user) redirect("/login");
 
+  const notifications = await prisma.notification.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    include: {
+      book: { select: { title: true, openLibraryWorkId: true } },
+      chapter: { select: { id: true, title: true } },
+      fromUser: { select: { name: true } },
+    },
+  });
+
+  const unread = notifications.filter((n) => !n.read).length;
+
   return (
     <div className="page-shell">
       <h1 className="page-title">{user.name || "Reader"}</h1>
@@ -41,6 +55,48 @@ export default async function MePage() {
           Find a book
         </Link>
       </div>
+
+      <section className="section" style={{ marginTop: "2rem" }}>
+        <div className="section-head">
+          <div>
+            <h2>Buddy pings</h2>
+            <p className="section-intro">
+              {unread
+                ? `${unread} unread — friends reaching chapters you annotated.`
+                : "Quiet for now. Buddy reads will ping you here."}
+            </p>
+          </div>
+          {unread ? (
+            <form action={markNotificationsRead}>
+              <button type="submit" className="btn-secondary btn-compact">
+                Mark all read
+              </button>
+            </form>
+          ) : null}
+        </div>
+
+        {notifications.length ? (
+          <ul className="notify-list">
+            {notifications.map((n) => (
+              <li
+                key={n.id}
+                className={`notify-item${n.read ? "" : " unread"}`}
+              >
+                <p>{n.message}</p>
+                {n.book && n.chapter ? (
+                  <Link
+                    href={`/books/${n.book.openLibraryWorkId}/chapters/${n.chapter.id}`}
+                  >
+                    Open {n.chapter.title} →
+                  </Link>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty-state">No buddy pings yet.</p>
+        )}
+      </section>
     </div>
   );
 }

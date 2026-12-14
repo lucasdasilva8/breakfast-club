@@ -7,6 +7,8 @@ type CommentNode = {
   createdAt: Date;
   userId: string;
   parentId: string | null;
+  location?: string | null;
+  quote?: string | null;
   user: { name: string | null; email: string | null };
   replies?: CommentNode[];
 };
@@ -17,6 +19,7 @@ type Props = {
   workId: string;
   currentUserId?: string | null;
   signedIn: boolean;
+  locked?: boolean;
 };
 
 function formatDate(d: Date) {
@@ -31,6 +34,13 @@ function formatDate(d: Date) {
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "?";
+}
+
+function locationLabel(location?: string | null) {
+  if (location === "BEGINNING") return "Beginning";
+  if (location === "MIDDLE") return "Middle";
+  if (location === "END") return "End";
+  return null;
 }
 
 function CommentItem({
@@ -49,6 +59,7 @@ function CommentItem({
   depth?: number;
 }) {
   const displayName = comment.user.name || comment.user.email || "Reader";
+  const where = locationLabel(comment.location);
 
   return (
     <article className={`comment-item depth-${Math.min(depth, 3)}`}>
@@ -58,10 +69,14 @@ function CommentItem({
       <div className="comment-main">
         <header className="comment-meta">
           <strong>{displayName}</strong>
+          {where ? <span className="anchor-pill">{where}</span> : null}
           <time dateTime={comment.createdAt.toISOString()}>
             {formatDate(comment.createdAt)}
           </time>
         </header>
+        {comment.quote ? (
+          <blockquote className="comment-quote">“{comment.quote}”</blockquote>
+        ) : null}
         <p className="comment-body">{comment.body}</p>
         <div className="comment-actions">
           {signedIn ? (
@@ -108,6 +123,19 @@ function CommentItem({
 }
 
 export function CommentThread(props: Props) {
+  if (props.locked) {
+    return (
+      <div className="spoiler-shield">
+        <p className="spoiler-shield-title">Spoiler shield is up</p>
+        <p className="muted-note">
+          This chapter is ahead of where you’ve marked yourself. Set{" "}
+          <strong>I’m on this chapter</strong> when you arrive, and the notes
+          will clear.
+        </p>
+      </div>
+    );
+  }
+
   const roots = props.comments.filter((c) => !c.parentId);
   const byParent = new Map<string, CommentNode[]>();
   for (const c of props.comments) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookRow } from "@/components/BookRow";
+import { CsvImportForm } from "@/components/CsvImportForm";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { BOOK_LOG_STATUSES } from "@/lib/types";
@@ -31,10 +32,12 @@ export default async function LibraryPage() {
         chapter conversation.
       </p>
 
+      <CsvImportForm />
+
       {!logs.length ? (
         <p className="empty-state">
-          Your shelves are empty. <Link href="/search">Find a book</Link> and
-          add it with Want to read or Currently reading.
+          Your shelves are empty. <Link href="/search">Find a book</Link>, or
+          import a Goodreads / StoryGraph CSV above.
         </p>
       ) : (
         BOOK_LOG_STATUSES.map(({ value, label }) => {

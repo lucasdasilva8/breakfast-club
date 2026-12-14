@@ -23,6 +23,10 @@ model User {
   forumComments    ForumComment[]
   ratings          BookRating[]
   bookSuggestions  BookSuggestion[]
+  buddyInvitesHosted BuddyInvite[]  @relation("BuddyHost")
+  buddyMemberships   BuddyMember[]
+  notifications      Notification[] @relation("NotifyUser")
+  notificationsFrom  Notification[] @relation("NotifyFrom")
   createdAt        DateTime       @default(now())
 }
 
@@ -70,10 +74,13 @@ model Book {
   subjects          String           @default("[]")
   publishedYear     Int?
   chapterCount      Int              @default(20)
+  chaptersCustom    Boolean          @default(false)
   chapters          Chapter[]
   bookLogs          BookLog[]
   ratings           BookRating[]
   suggestions       BookSuggestion[]
+  buddyInvites      BuddyInvite[]
+  notifications     Notification[]
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 }
@@ -114,6 +121,7 @@ model Chapter {
   book      Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
   comments  Comment[]
   bookLogs  BookLog[] @relation("CurrentChapter")
+  notifications Notification[]
 
   @@unique([bookId, index])
 }
@@ -124,6 +132,9 @@ model Comment {
   chapterId String
   userId    String
   parentId  String?
+  /// BEGINNING | MIDDLE | END | ""
+  location  String    @default("")
+  quote     String    @default("")
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   chapter   Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
@@ -151,6 +162,49 @@ model BookLog {
 
   @@unique([userId, bookId])
   @@index([userId, status])
+}
+
+model BuddyInvite {
+  id        String        @id @default(cuid())
+  token     String        @unique
+  bookId    String
+  hostId    String
+  createdAt DateTime      @default(now())
+  book      Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  host      User          @relation("BuddyHost", fields: [hostId], references: [id], onDelete: Cascade)
+  members   BuddyMember[]
+
+  @@index([bookId])
+}
+
+model BuddyMember {
+  id       String      @id @default(cuid())
+  inviteId String
+  userId   String
+  joinedAt DateTime    @default(now())
+  invite   BuddyInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([inviteId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  fromUserId String?
+  bookId     String?
+  chapterId  String?
+  kind       String   @default("buddy_chapter")
+  message    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  user       User     @relation("NotifyUser", fields: [userId], references: [id], onDelete: Cascade)
+  fromUser   User?    @relation("NotifyFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  book       Book?    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  chapter    Chapter? @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
 }
 
 model Forum {
