@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle Krillion-style results curve
+- End screen: big score, smooth field bell curve with YOU marker, “better than X%”
+- Climb log under the curve (7 prompts, higher = rarer) + leaderboard
+
 ### Shelfle field distribution graph — `b9aa376`
 - End screen shows a score histogram for today’s finishes with your bucket marked
 - Rank / “beat X%” summary above the leaderboard list

@@ -310,6 +310,59 @@ export function scorePercentile(scores: number[], yourScore: number) {
   return { beatPct, rank, total: scores.length };
 }
 
+function normalPdf(x: number, mean: number, sd: number) {
+  const z = (x - mean) / sd;
+  return Math.exp(-0.5 * z * z) / (sd * Math.sqrt(2 * Math.PI));
+}
+
+/**
+ * Smooth bell curve for the day’s score field (Krillion-style).
+ * Fits a normal to today’s finishes; falls back to a soft prior when thin data.
+ */
+export function bellCurveFromScores(
+  scores: number[],
+  maxScore = PERFECT_SCORE,
+  steps = 64
+) {
+  const n = scores.length;
+  let mean = maxScore * 0.38;
+  let sd = maxScore * 0.16;
+  if (n >= 2) {
+    mean = scores.reduce((a, b) => a + b, 0) / n;
+    const variance =
+      scores.reduce((a, s) => a + (s - mean) ** 2, 0) / Math.max(1, n - 1);
+    sd = Math.max(maxScore * 0.07, Math.sqrt(variance) || maxScore * 0.14);
+  } else if (n === 1) {
+    mean = scores[0];
+    sd = maxScore * 0.13;
+  }
+
+  const pts: { x: number; y: number }[] = [];
+  let peak = 0;
+  for (let i = 0; i <= steps; i++) {
+    const x = (i / steps) * maxScore;
+    const y = normalPdf(x, mean, sd);
+    peak = Math.max(peak, y);
+    pts.push({ x, y });
+  }
+
+  const vbW = maxScore;
+  const vbH = 120;
+  const padTop = 12;
+  const padBot = 18;
+  const usable = vbH - padTop - padBot;
+  const line = pts
+    .map((p, i) => {
+      const px = p.x;
+      const py = padTop + usable * (1 - (peak ? p.y / peak : 0));
+      return `${i === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`;
+    })
+    .join(" ");
+  const area = `${line} L${vbW} ${vbH - padBot} L0 ${vbH - padBot} Z`;
+
+  return { pts, peak, mean, sd, maxScore, vbW, vbH, line, area, padBot };
+}
+
 export async function getPlayState(date: string, playerKey: string) {
   return prisma.dailyPlay.findUnique({
     where: { date_playerKey: { date, playerKey } },

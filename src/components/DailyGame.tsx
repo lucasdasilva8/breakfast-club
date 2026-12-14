@@ -14,12 +14,14 @@ import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
 import {
   MAX_ANSWER_POINTS,
   PERFECT_SCORE,
+  bellCurveFromScores,
   climbIntensity,
   metersForTier,
-  scoreDistribution,
   scorePercentile,
+  tierLabel,
   type CatalogTierGroup,
   type DailyPrompt,
+  type RarityTier,
 } from "@/lib/daily-game";
 import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
@@ -309,13 +311,13 @@ export function DailyGame({
     const withYou =
       finished && playerKey && !board.some((r) => r.playerKey === playerKey)
         ? [...scores, yours]
-        : scores;
-    const dist = scoreDistribution(withYou, PERFECT_SCORE, 7);
-    const pct = scorePercentile(withYou.length ? withYou : [yours], yours);
-    const yourBucket = dist.buckets.findIndex(
-      (b) => yours >= b.min && yours <= b.max
-    );
-    return { dist, pct, yourBucket, yours, n: withYou.length };
+        : scores.length
+          ? scores
+          : [yours];
+    const curve = bellCurveFromScores(withYou, PERFECT_SCORE);
+    const pct = scorePercentile(withYou, yours);
+    const youX = Math.max(0, Math.min(PERFECT_SCORE, yours));
+    return { curve, pct, yours, youX, n: withYou.length };
   }, [board, finished, playerKey, score]);
 
   // 25s round timer while actively answering
@@ -622,26 +624,114 @@ export function DailyGame({
 
           {finished && !reveal ? (
             <div className="shelfle-end-wrap">
-              <div className="shelfle-done">
-                <h2>Stacked.</h2>
-                <p className="shelfle-done-score">{score}</p>
-                <p className="shelfle-done-height">{height}m climbed</p>
-                <ul className="shelfle-recap">
-                  {answers.map((a) => (
-                    <li key={a.promptIndex} className={`tier-${a.tier}`}>
-                      <em>{a.answerRaw}</em>
-                      <strong>{a.points ? `+${a.points}` : "—"}</strong>
-                    </li>
-                  ))}
-                </ul>
+              <section className="shelfle-results" aria-label="Today’s results">
+                <p className="shelfle-results-watermark" aria-hidden>
+                  SHELFLE
+                </p>
+                <header className="shelfle-results-hero">
+                  <p className="shelfle-results-score">{fieldStats.yours}</p>
+                  <p className="shelfle-results-meters">{height}m</p>
+                </header>
+
+                <div
+                  className="shelfle-curve"
+                  role="img"
+                  aria-label={`Score curve. You scored ${fieldStats.yours}. Better than ${fieldStats.pct.beatPct}% of today’s players.`}
+                >
+                  <svg
+                    className="shelfle-curve-svg"
+                    viewBox={`0 0 ${fieldStats.curve.vbW} ${fieldStats.curve.vbH}`}
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      className="shelfle-curve-area"
+                      d={fieldStats.curve.area}
+                    />
+                    <path
+                      className="shelfle-curve-line"
+                      d={fieldStats.curve.line}
+                    />
+                    <line
+                      className="shelfle-curve-you-line"
+                      x1={fieldStats.youX}
+                      x2={fieldStats.youX}
+                      y1={8}
+                      y2={fieldStats.curve.vbH - fieldStats.curve.padBot}
+                    />
+                  </svg>
+                  <div className="shelfle-curve-axis">
+                    {[0, 100, 200, 300, 400, 500, 600, 700].map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
+                  </div>
+                  <span
+                    className="shelfle-curve-you-label"
+                    style={{
+                      left: `${(fieldStats.youX / PERFECT_SCORE) * 100}%`,
+                    }}
+                  >
+                    YOU
+                  </span>
+                  <p className="shelfle-curve-caption">
+                    7 prompts · 25 seconds each · rarer answers climb higher
+                  </p>
+                </div>
+
+                <p className="shelfle-results-pct">
+                  BETTER THAN {fieldStats.pct.beatPct}% OF TODAY’S PLAYERS
+                </p>
+
+                <div className="shelfle-climb-log">
+                  <div className="shelfle-climb-log-head">
+                    <span>CLIMB LOG</span>
+                    <span>HIGHER = RARER</span>
+                  </div>
+                  <div className="shelfle-climb-log-body">
+                    <div className="shelfle-climb-scale" aria-hidden>
+                      {[100, 75, 50, 25, 0].map((m) => (
+                        <span key={m}>{m}</span>
+                      ))}
+                    </div>
+                    <div className="shelfle-climb-tracks">
+                      {prompts.map((p) => {
+                        const a = answers.find((x) => x.promptIndex === p.index);
+                        const pts = a ? a.points : 0;
+                        const tier = (a?.tier || "miss") as RarityTier | "miss";
+                        const maxPts = MAX_ANSWER_POINTS;
+                        const h = Math.max(0, Math.min(100, (pts / maxPts) * 100));
+                        return (
+                          <div key={p.index} className="shelfle-climb-track">
+                            <div className="shelfle-climb-rail">
+                              <span
+                                className={`shelfle-climb-mark tier-${tier}`}
+                                style={{ bottom: `${h}%` }}
+                                title={
+                                  a
+                                    ? `${a.answerRaw} · ${tierLabel(tier)} · +${pts}`
+                                    : "—"
+                                }
+                              />
+                              <span
+                                className={`shelfle-climb-line tier-${tier}`}
+                                style={{ height: `${h}%` }}
+                              />
+                            </div>
+                            <span className="shelfle-climb-num">{p.index + 1}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  className="shelfle-begin"
+                  className="shelfle-begin shelfle-results-catalog-btn"
                   onClick={() => setShowCatalog((v) => !v)}
                 >
                   {showCatalog ? "Hide answers" : "What you could’ve said"}
                 </button>
-              </div>
+              </section>
 
               {showCatalog ? (
                 <div className="shelfle-catalog">
@@ -681,80 +771,25 @@ export function DailyGame({
               ) : null}
 
               <aside className="shelfle-board">
-                <h3>Today’s field</h3>
-                {fieldStats.n ? (
-                  <>
-                    <p className="shelfle-dist-summary">
-                      {finished ? (
-                        <>
-                          You’re #{fieldStats.pct.rank} of {fieldStats.pct.total}
-                          {" · "}
-                          beat {fieldStats.pct.beatPct}%
-                          {" · "}
-                          {fieldStats.yours} pts
-                        </>
-                      ) : (
-                        <>{fieldStats.n} finishes so far</>
-                      )}
-                    </p>
-                    <div
-                      className="shelfle-dist"
-                      role="img"
-                      aria-label="Score distribution for today’s Shelfle"
-                    >
-                      <div className="shelfle-dist-bars">
-                        {fieldStats.dist.buckets.map((b, i) => {
-                          const peak = Math.max(
-                            1,
-                            ...fieldStats.dist.buckets.map((x) => x.count)
-                          );
-                          const h = b.count ? Math.max(12, (b.count / peak) * 100) : 4;
-                          const you = finished && fieldStats.yourBucket === i;
-                          return (
-                            <div
-                              key={b.min}
-                              className={`shelfle-dist-col${you ? " you" : ""}`}
-                            >
-                              <span className="shelfle-dist-count">
-                                {b.count || ""}
-                              </span>
-                              <span
-                                className="shelfle-dist-bar"
-                                style={{ height: `${h}%` }}
-                                title={`${b.min}–${b.max}: ${b.count}`}
-                              />
-                              <span className="shelfle-dist-label">{b.min}</span>
-                              {you ? (
-                                <span className="shelfle-dist-you">you</span>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="shelfle-dist-axis">
-                        <span>0</span>
-                        <span>score →</span>
-                        <span>{PERFECT_SCORE}</span>
-                      </div>
-                    </div>
-                    <ol>
-                      {board.slice(0, 8).map((row, i) => (
-                        <li
-                          key={row.playerKey}
-                          className={
-                            row.playerKey === playerKey ? "you" : undefined
-                          }
-                        >
-                          <span>{i + 1}</span>
-                          <span>
-                            {row.displayName}
-                            {row.playerKey === playerKey ? " · you" : ""}
-                          </span>
-                          <strong>{row.totalScore}</strong>
-                        </li>
-                      ))}
-                    </ol>
-                  </>
+                <h3>Leaderboard</h3>
+                {board.length ? (
+                  <ol>
+                    {board.slice(0, 8).map((row, i) => (
+                      <li
+                        key={row.playerKey}
+                        className={
+                          row.playerKey === playerKey ? "you" : undefined
+                        }
+                      >
+                        <span>{i + 1}</span>
+                        <span>
+                          {row.displayName}
+                          {row.playerKey === playerKey ? " · you" : ""}
+                        </span>
+                        <strong>{row.totalScore}</strong>
+                      </li>
+                    ))}
+                  </ol>
                 ) : (
                   <p>No finishes yet — you’re first on the shelf.</p>
                 )}
