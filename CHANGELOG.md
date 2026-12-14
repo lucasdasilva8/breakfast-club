@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Bulk catalog seeder
+- `npm run seed:catalog` pulls hundreds of Open Library titles (subjects + staples) into Postgres
+- Browse catalog limit raised to 1000 so larger shelves show up on the site
+
 ### Shelfle results: drop climb log — `a5ffb79`
 - Keeps the bell curve / YOU / percentile results; removes the climb log block
 

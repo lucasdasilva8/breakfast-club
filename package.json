@@ -12,6 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "seed:books": "tsx prisma/seed-books.ts",
+    "seed:catalog": "tsx prisma/seed-catalog.ts",
     "seed:notes": "tsx prisma/seed-notes.ts",
     "seed:bootstrap": "tsx prisma/seed-bootstrap.ts",
     "postinstall": "prisma generate"

@@ -106,7 +106,7 @@ export async function browseCatalog(options: {
   const limit = options.limit ?? 120;
 
   const books = await prisma.book.findMany({
-    take: 400,
+    take: 1000,
     orderBy: { title: "asc" },
   });
 
