@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-14
 
+### Shelfle Krillion-style climb + timer
+- Pixel bookshelf photo background that climbs higher with rarer pulls
+- Book literally emerges from the shelf with rarity glow; 25s timer; Enter submits
+- HUD: HEIGHT / PROMPT / SCORE + bottom PULL bar like the dive UI
+
 ### Shelfle answer banks + pixel bookshelf — `96f1d89`
 - Historical / bookish prompts with curated multi-tier answer shelves (Dog-ear → Lost Folio)
 - Scoring matches known titles; after the run you can browse every valid answer
