@@ -1,28 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3ebd8;
-  --paper-deep: #e5d7bb;
-  --ink: #1c160f;
-  --ink-soft: #5a4a38;
-  --earth: #8a4f16;
-  --earth-deep: #6a3a10;
+  /* Cafe sunshine + library wood — keep the yellow, deepen the bookworm. */
+  --paper: #f4ead4;
+  --paper-deep: #e2d0ad;
+  --ink: #1a140e;
+  --ink-soft: #5c4936;
+  --earth: #8b4a1f;
+  --earth-deep: #6a3514;
   --yellow: #f5c400;
   --yellow-deep: #d9a800;
   --yellow-soft: #ffe566;
   --ochre: #f5c400;
-  --moss: #4f5f32;
-  --moss-bright: #6f8a3e;
-  --moss-deep: #3a4a24;
+  --amber: #c47a2c;
+  --leather: #8f3d2a;
+  --wood: #5c3d24;
+  --wood-light: #8b6a45;
+  --moss: #4a5a34;
+  --moss-bright: #6a8240;
+  --moss-deep: #334024;
   --leaf: #7ea34a;
   --leaf-dark: #557533;
   --pot: #c4783a;
   --pot-deep: #9a5a28;
-  --rule: #d6c4a4;
+  --rule: #d2bd98;
   --cream: #fbf6ea;
-  --panel: #fffdf6;
-  --shadow: rgba(28, 22, 15, 0.14);
-  --game-frame: #2a2218;
+  --panel: #fffaf0;
+  --shadow: rgba(26, 20, 14, 0.16);
+  --game-frame: #2c2118;
 
   --font-display: var(--font-instrument), "Iowan Old Style", "Palatino Linotype", serif;
   --font-body: var(--font-literata), Georgia, "Times New Roman", serif;
@@ -53,9 +58,16 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(245, 196, 0, 0.22), transparent 42%),
-    radial-gradient(ellipse at 92% 18%, rgba(79, 95, 50, 0.14), transparent 45%),
-    linear-gradient(180deg, #e8f0d4 0%, var(--cream) 28%, var(--paper) 55%, var(--paper-deep) 100%);
+    radial-gradient(ellipse 70% 45% at 18% -5%, rgba(255, 229, 102, 0.45), transparent 55%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(196, 122, 44, 0.14), transparent 50%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(92, 61, 36, 0.1), transparent 55%),
+    linear-gradient(
+      180deg,
+      #fff4c8 0%,
+      var(--cream) 22%,
+      var(--paper) 58%,
+      color-mix(in srgb, var(--paper-deep) 85%, var(--wood-light)) 100%
+    );
   background-attachment: fixed;
   overflow-x: hidden;
 }
@@ -64,13 +76,39 @@ body.nav-open {
   overflow: hidden;
 }
 
+/* Paper grain */
 body::before {
   content: "";
   pointer-events: none;
   position: fixed;
   inset: 0;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+/* Soft linen weave — lived-in cafe tablecloth, not flat UI */
+body::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.035;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(92, 61, 36, 0.07) 2px,
+      rgba(92, 61, 36, 0.07) 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 2px,
+      rgba(92, 61, 36, 0.05) 2px,
+      rgba(92, 61, 36, 0.05) 3px
+    );
   z-index: 0;
 }
 
@@ -93,7 +131,12 @@ body::before {
   display: flex;
   flex-direction: column;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel) 94%, white), var(--cream));
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel) 88%, transparent),
+      color-mix(in srgb, var(--cream) 75%, transparent) 40%,
+      color-mix(in srgb, var(--paper) 55%, transparent)
+    );
 }
 
 a {
@@ -110,10 +153,17 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 3px solid var(--game-frame);
+  border-bottom: 3px solid var(--wood);
   background:
-    linear-gradient(180deg, var(--yellow-soft), color-mix(in srgb, var(--yellow) 55%, var(--cream)));
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--yellow-deep) 50%, transparent);
+    linear-gradient(
+      180deg,
+      #fff3a8 0%,
+      var(--yellow-soft) 42%,
+      color-mix(in srgb, var(--yellow) 70%, var(--amber)) 100%
+    );
+  box-shadow:
+    inset 0 -3px 0 color-mix(in srgb, var(--wood) 35%, var(--yellow-deep)),
+    0 8px 20px color-mix(in srgb, var(--wood) 18%, transparent);
 }
 
 .site-header-inner {
@@ -129,8 +179,9 @@ a:hover {
 
 .brand-mark {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 4.5vw, 1.7rem);
+  font-size: clamp(1.4rem, 4.5vw, 1.85rem);
   font-weight: 400;
+  font-style: italic;
   color: var(--ink);
   text-decoration: none;
   letter-spacing: -0.02em;
@@ -140,8 +191,9 @@ a:hover {
 
 .brand-accent {
   color: var(--ink);
-  background: linear-gradient(transparent 62%, var(--yellow) 62%);
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--yellow) 80%, white) 58%);
   padding: 0 0.08em;
+  font-style: italic;
 }
 
 .site-nav {
@@ -246,7 +298,30 @@ main {
 .page-shell {
   width: 100%;
   margin: 0 auto;
-  padding: 1.5rem clamp(1rem, 3.5vw, 2.75rem) 4rem;
+  padding: 1.5rem clamp(1rem, 3.5vw, 2.75rem) 3rem;
+}
+
+.site-footer {
+  margin-top: auto;
+  padding: 1.35rem clamp(1rem, 3.5vw, 2.75rem) 1.75rem;
+  border-top: 3px solid var(--wood);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--paper) 70%, transparent),
+      color-mix(in srgb, var(--paper-deep) 55%, var(--wood-light))
+    );
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--yellow) 40%, transparent);
+}
+
+.site-footer p {
+  margin: 0;
+  max-width: 36rem;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
 }
 
 .page-shell.tight {
@@ -375,18 +450,35 @@ main {
 .hero-visual {
   position: relative;
   background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 243, 168, 0.9), transparent 50%),
+    radial-gradient(ellipse at 85% 100%, rgba(196, 122, 44, 0.18), transparent 45%),
     linear-gradient(
       155deg,
-      color-mix(in srgb, var(--yellow-soft) 55%, white),
-      color-mix(in srgb, var(--yellow) 28%, var(--cream)),
-      color-mix(in srgb, var(--panel) 85%, white)
+      #fff6c8 0%,
+      color-mix(in srgb, var(--yellow-soft) 55%, white) 40%,
+      color-mix(in srgb, var(--cream) 70%, var(--paper)) 100%
     );
-  border: 3px solid var(--game-frame);
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--yellow) 55%, var(--moss-bright));
-  padding: 1.1rem 1rem;
+  border: 3px solid var(--wood);
+  box-shadow:
+    6px 6px 0 color-mix(in srgb, var(--yellow) 45%, var(--wood)),
+    inset 0 0 0 1px color-mix(in srgb, var(--yellow-soft) 60%, transparent);
+  padding: 1.1rem 1rem 1.35rem;
   min-height: 26rem;
   border-radius: 4px;
   overflow: hidden;
+}
+
+.hero-visual::after {
+  content: "";
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: 0.55rem;
+  height: 0.55rem;
+  background: linear-gradient(180deg, var(--wood-light), var(--wood));
+  border-radius: 1px;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 25%, transparent);
+  pointer-events: none;
 }
 
 .cover-stack {
@@ -509,8 +601,8 @@ main {
 }
 
 .section {
-  padding: 2.25rem 0;
-  border-top: 1px solid var(--rule);
+  padding: 2.35rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--wood-light) 35%, var(--rule));
 }
 
 .section-head {
@@ -519,7 +611,10 @@ main {
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 2px solid color-mix(in srgb, var(--wood) 22%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--yellow) 35%, transparent);
 }
 
 .section-head .section-intro {
@@ -539,16 +634,19 @@ main {
 
 .section h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-size: clamp(1.65rem, 3.2vw, 2.15rem);
   margin: 0 0 0.35rem;
-  font-weight: 600;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.02em;
 }
 
 .section-intro {
-  font-family: var(--font-ui);
+  font-family: var(--font-body);
   color: var(--ink-soft);
   margin: 0 0 1.25rem;
   max-width: 36rem;
+  font-size: 0.98rem;
 }
 
 .book-grid {
@@ -566,6 +664,19 @@ main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.15rem;
+  padding: 0.35rem 0.15rem 1.1rem;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--wood) 6%, transparent) 88%,
+      transparent 100%
+    );
+  border-bottom: 5px solid var(--wood);
+  box-shadow:
+    inset 0 -2px 0 color-mix(in srgb, var(--amber) 45%, var(--wood-light)),
+    0 10px 18px color-mix(in srgb, var(--wood) 12%, transparent);
+  border-radius: 2px 2px 3px 3px;
 }
 
 @media (min-width: 720px) {
@@ -587,25 +698,39 @@ main {
   gap: 0;
   text-decoration: none;
   color: inherit;
-  background: var(--panel);
-  border: 2px solid var(--game-frame);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--panel) 92%, white),
+      color-mix(in srgb, var(--cream) 70%, var(--paper))
+    );
+  border: 2px solid var(--wood);
   overflow: hidden;
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--moss) 35%, var(--yellow));
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  border-radius: 4px;
+  box-shadow:
+    3px 4px 0 color-mix(in srgb, var(--wood) 55%, var(--yellow)),
+    0 8px 16px color-mix(in srgb, var(--ink) 8%, transparent);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 3px;
   height: 100%;
 }
 
 .book-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 6px 6px 0 var(--yellow-deep);
+  transform: translateY(-6px) rotate(-0.4deg);
+  box-shadow:
+    5px 7px 0 color-mix(in srgb, var(--yellow-deep) 70%, var(--wood)),
+    0 14px 24px color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .book-card-cover {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(165deg, color-mix(in srgb, var(--yellow) 24%, var(--cream)), var(--paper-deep));
+    radial-gradient(ellipse at 30% 20%, rgba(255, 229, 102, 0.35), transparent 55%),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--yellow) 18%, var(--cream)),
+      color-mix(in srgb, var(--paper-deep) 80%, var(--wood-light))
+    );
   aspect-ratio: 3 / 4;
   padding: 0.85rem 0.75rem;
   overflow: hidden;
@@ -1297,9 +1422,15 @@ main {
 }
 
 .values-section {
-  background: color-mix(in srgb, var(--panel) 70%, transparent);
-  border: 3px solid var(--game-frame);
-  box-shadow: 4px 4px 0 var(--moss-bright);
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(255, 229, 102, 0.28), transparent 45%),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--panel) 88%, white),
+      color-mix(in srgb, var(--cream) 80%, var(--paper))
+    );
+  border: 3px solid var(--wood);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--yellow) 55%, var(--wood));
   padding: 1.75rem 1.25rem;
   margin: 0.5rem 0;
   border-radius: 4px;
@@ -1390,8 +1521,10 @@ main {
   object-position: center top;
   border-radius: 2px;
   box-shadow:
-    3px 4px 0 var(--shadow),
-    0 0 0 1px color-mix(in srgb, var(--game-frame) 35%, transparent);
+    1px 0 0 color-mix(in srgb, var(--wood) 40%, transparent),
+    4px 6px 0 color-mix(in srgb, var(--wood) 28%, transparent),
+    0 12px 20px color-mix(in srgb, var(--ink) 14%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--wood) 30%, transparent);
   background: var(--paper-deep);
   flex-shrink: 0;
 }
@@ -1939,6 +2072,19 @@ main {
 
 .browse-rail-wrap {
   margin-top: 0.25rem;
+  padding: 0.4rem 0.2rem 0.15rem;
+  border-bottom: 5px solid var(--wood);
+  box-shadow:
+    inset 0 -2px 0 color-mix(in srgb, var(--amber) 45%, var(--wood-light)),
+    0 10px 18px color-mix(in srgb, var(--wood) 12%, transparent);
+  border-radius: 2px 2px 3px 3px;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--wood) 7%, transparent) 78%,
+      transparent 100%
+    );
 }
 
 .browse-rail {
@@ -1947,7 +2093,7 @@ main {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-  padding: 0.25rem 0.15rem 0.85rem;
+  padding: 0.25rem 0.15rem 0.95rem;
   scrollbar-width: thin;
 }
 
@@ -1961,7 +2107,7 @@ main {
 }
 
 .browse-rail-hint {
-  margin: 0;
+  margin: 0.55rem 0 0;
 }
 
 .browse-grid .book-card-blurb {

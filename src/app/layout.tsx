@@ -50,6 +50,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="game-panel">
               <SiteHeader />
               <main>{children}</main>
+              <footer className="site-footer">
+                <p>
+                  Breakfast Club — bring your book, pull up a chair, leave a
+                  note.
+                </p>
+              </footer>
             </div>
           </div>
         </Providers>

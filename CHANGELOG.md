@@ -9,6 +9,16 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-13
 
+### Cozier bookworm / cafe look — *(this deploy)*
+- Kept sunshine yellow; added library wood, amber, and leather accents
+- Stronger paper grain + light linen texture; warmer window-light background
+- Wood shelf rails under book grids and the browse rail
+- Softer book-card and cover shadows; italic display headings
+- Small footer line for the “pull up a chair” vibe
+
+### Change log file added — `54a836b`
+- `CHANGELOG.md` for tracking / backtracking shipped work
+
 ### Homepage simpler for return visits — `afa5bab`
 - Hero cut down to brand + one line + Browse / How it works
 - Product story moved into nav (Browse, Chapters, Library, Suggest, How it works)
