@@ -1496,6 +1496,13 @@ body:has(.shelfle-root) main {
   font-style: italic;
 }
 
+.shelfle-catalog-loading {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  color: #c4a574;
+}
+
 .shelfle-catalog {
   border: 3px solid #1a120c;
   background: color-mix(in srgb, var(--shelf-cream) 96%, white);

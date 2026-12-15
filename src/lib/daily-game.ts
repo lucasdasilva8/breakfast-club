@@ -108,35 +108,46 @@ export function promptsForDate(date: string): DailyPrompt[] {
   return promptsFromIds(pickPromptIdsForDate(date));
 }
 
+function dayPayload(row: {
+  date: string;
+  shelfNumber: number;
+  promptIds: string;
+}, created: boolean) {
+  const ids = JSON.parse(row.promptIds) as string[];
+  return {
+    date: row.date,
+    shelfNumber: row.shelfNumber,
+    promptIds: ids,
+    prompts: promptsFromIds(ids),
+    created,
+  };
+}
+
+/**
+ * Lock today’s 7 prompts (idempotent). Safe under concurrent first hits.
+ * Automation: also hit POST /api/shelfle/ensure on a daily cron (see render.yaml).
+ */
 export async function ensureShelfleDay(date = todayUtcDate()) {
   const existing = await prisma.shelfleDay.findUnique({ where: { date } });
-  if (existing) {
-    const ids = JSON.parse(existing.promptIds) as string[];
-    return {
-      date: existing.date,
-      shelfNumber: existing.shelfNumber,
-      promptIds: ids,
-      prompts: promptsFromIds(ids),
-      created: false,
-    };
-  }
+  if (existing) return dayPayload(existing, false);
 
   const promptIds = pickPromptIdsForDate(date);
   const shelfNumber = shelfNumberForDate(date);
-  const created = await prisma.shelfleDay.create({
-    data: {
-      date,
-      shelfNumber,
-      promptIds: JSON.stringify(promptIds),
-    },
-  });
-  return {
-    date: created.date,
-    shelfNumber: created.shelfNumber,
-    promptIds,
-    prompts: promptsFromIds(promptIds),
-    created: true,
-  };
+  try {
+    const created = await prisma.shelfleDay.create({
+      data: {
+        date,
+        shelfNumber,
+        promptIds: JSON.stringify(promptIds),
+      },
+    });
+    return dayPayload(created, true);
+  } catch {
+    // Race: another request created the row — re-read
+    const raced = await prisma.shelfleDay.findUnique({ where: { date } });
+    if (raced) return dayPayload(raced, false);
+    throw new Error(`Could not lock Shelfle day ${date}`);
+  }
 }
 
 export async function getShelfleDay(date = todayUtcDate()) {
@@ -261,7 +272,7 @@ export type DailyScoreRow = {
 };
 
 /** Finished plays for today (for leaderboard + distribution). */
-export async function getDailyScores(date: string, limit = 500) {
+export async function getDailyScores(date: string, limit = 80) {
   return prisma.dailyPlay.findMany({
     where: { date, finished: true },
     orderBy: [{ totalScore: "desc" }, { updatedAt: "asc" }],

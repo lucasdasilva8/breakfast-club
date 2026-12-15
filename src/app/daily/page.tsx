@@ -1,6 +1,5 @@
 import { DailyGame } from "@/components/DailyGame";
 import {
-  catalogsForDate,
   ensureShelfleDay,
   getDailyScores,
   getPlayState,
@@ -14,18 +13,21 @@ type Props = { searchParams: Promise<{ k?: string }> };
 
 export default async function DailyPage({ searchParams }: Props) {
   const date = todayUtcDate();
-  const day = await ensureShelfleDay(date);
   const { k } = await searchParams;
-  const play = k ? await getPlayState(date, k) : null;
-  const scores = await getDailyScores(date);
-  const catalogs = catalogsForDate(date, day.promptIds);
+
+  // Lock day + scores in parallel; catalogs load lazily after finish
+  const [day, scores, play] = await Promise.all([
+    ensureShelfleDay(date),
+    getDailyScores(date, 80),
+    k ? getPlayState(date, k) : Promise.resolve(null),
+  ]);
 
   return (
     <DailyGame
       date={date}
       shelfNumber={day.shelfNumber}
       prompts={day.prompts}
-      catalogs={catalogs}
+      catalogs={[]}
       initialAnswers={
         play?.answers.map((a) => ({
           promptIndex: a.promptIndex,

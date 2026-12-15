@@ -972,7 +972,10 @@ export async function cheerCurrentRead(formData: FormData): Promise<void> {
 
 const PLAYER_KEY_RE = /^[a-zA-Z0-9_-]{8,80}$/;
 
-export async function loadDailyPlay(playerKey: string): Promise<{
+export async function loadDailyPlay(
+  playerKey: string,
+  opts?: { includeLeaderboard?: boolean }
+): Promise<{
   answers: {
     promptIndex: number;
     answerRaw: string;
@@ -987,6 +990,8 @@ export async function loadDailyPlay(playerKey: string): Promise<{
     totalScore: number;
     playerKey: string;
   }[];
+  /** UTC date the server used — client should reload if this ≠ props.date */
+  date: string;
 }> {
   const empty = {
     answers: [] as {
@@ -1003,6 +1008,7 @@ export async function loadDailyPlay(playerKey: string): Promise<{
       totalScore: number;
       playerKey: string;
     }[],
+    date: "",
   };
   if (!PLAYER_KEY_RE.test(playerKey)) {
     return empty;
@@ -1011,12 +1017,13 @@ export async function loadDailyPlay(playerKey: string): Promise<{
     "@/lib/daily-game"
   );
   const date = todayUtcDate();
+  const wantBoard = Boolean(opts?.includeLeaderboard);
   const [play, leaderboard] = await Promise.all([
     getPlayState(date, playerKey),
-    getDailyScores(date),
+    wantBoard ? getDailyScores(date, 80) : Promise.resolve([]),
   ]);
   if (!play) {
-    return { ...empty, leaderboard };
+    return { ...empty, leaderboard, date };
   }
   return {
     answers: play.answers.map((a) => ({
@@ -1029,7 +1036,17 @@ export async function loadDailyPlay(playerKey: string): Promise<{
     finished: play.finished,
     displayName: play.displayName,
     leaderboard,
+    date,
   };
+}
+
+/** Lazy “what you could’ve said” catalogs — kept off the first /daily paint. */
+export async function loadShelfleCatalogs() {
+  const { catalogsForDate, ensureShelfleDay, todayUtcDate } = await import(
+    "@/lib/daily-game"
+  );
+  const day = await ensureShelfleDay(todayUtcDate());
+  return catalogsForDate(day.date, day.promptIds);
 }
 
 export async function submitDailyAnswer(formData: FormData): Promise<{
@@ -1181,7 +1198,6 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     },
   });
 
-  revalidatePath("/daily");
   return {
     ok: true,
     points: scored.points,

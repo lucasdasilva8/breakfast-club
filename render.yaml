@@ -21,6 +21,10 @@ services:
         generateValue: true
       - key: AUTH_TRUST_HOST
         value: "true"
+      # Optional daily lock: cron-job.org (or similar) POST /api/shelfle/ensure
+      # with header x-shelfle-secret = this value, schedule 0 0 * * * UTC
+      - key: SHELFLE_CRON_SECRET
+        generateValue: true
 
 databases:
   - name: breakfast-club-db

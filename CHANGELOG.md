@@ -7,6 +7,14 @@ To **backtrack** a change: find the commit under an entry, then
 
 ---
 
+## 2026-12-15
+
+### Shelfle faster load + daily prompt automation
+- `/daily` parallel fetch; catalogs lazy-load; lighter leaderboard query
+- Open Library / LLM calls time out instead of hanging
+- Client auto-reloads when the UTC day rolls; hardened `ensureShelfleDay` races
+- Document optional cron → `/api/shelfle/ensure` + `SHELFLE_CRON_SECRET`
+
 ## 2026-12-14
 
 ### Shelfle: misshelved must retry — `19f0474`

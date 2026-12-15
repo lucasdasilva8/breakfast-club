@@ -62,10 +62,10 @@ export type RichSearchDoc = OpenLibraryDoc & {
 };
 
 /** Richer search for Shelfle open-answer validation + familiarity tiers. */
-export async function searchBooksRich(query: string, limit = 12) {
+export async function searchBooksRich(query: string, limit = 8) {
   const url = new URL(`${OL}/search.json`);
   url.searchParams.set("q", query);
-  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("limit", String(Math.min(limit, 10)));
   url.searchParams.set(
     "fields",
     [
@@ -88,6 +88,7 @@ export async function searchBooksRich(query: string, limit = 12) {
 
   const res = await fetch(url.toString(), {
     next: { revalidate: 1800 },
+    signal: AbortSignal.timeout(1400),
   });
   if (!res.ok) throw new Error("Open Library search failed");
   const data = (await res.json()) as { docs: RichSearchDoc[] };

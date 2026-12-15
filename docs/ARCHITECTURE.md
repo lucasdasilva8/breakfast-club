@@ -92,3 +92,10 @@ Browse reads **Postgres**, not live OL.
 | `OPENAI_API_KEY` | Enable LLM fallback judge via OpenAI |
 | `SHELFLE_LLM_URL` | Custom judge endpoint (JSON in/out) |
 | `SHELFLE_LLM_MODEL` | Model id (default `gpt-4o-mini`) |
+| `SHELFLE_CRON_SECRET` | Protects `POST /api/shelfle/ensure` for daily lock cron |
+
+## Shelfle day automation
+
+1. **Lazy lock:** first request to `/daily` or submit calls `ensureShelfleDay(UTC date)` and stores 7 prompt IDs in `ShelfleDay`.
+2. **Client rollover:** `/daily` checks UTC date every 30s + on tab focus; if the calendar day changed, full reload to `/daily`.
+3. **Optional cron:** schedule `GET/POST https://YOUR_APP/api/shelfle/ensure` at `0 5 * * *` UTC with header `x-shelfle-secret: $SHELFLE_CRON_SECRET` (e.g. cron-job.org) so the day is locked before the first player.

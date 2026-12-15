@@ -479,7 +479,7 @@ export async function resolveShelfleAnswer(
 
   // 3) Open Library — wide acceptance when the book fits the prompt
   try {
-    const docs = await searchBooksRich(typed, 14);
+    const docs = await searchBooksRich(typed, 8);
     const fitted = docs.filter((d) => fitsPrompt(def.id, d));
     const pool = fitted.length ? fitted : docs;
 

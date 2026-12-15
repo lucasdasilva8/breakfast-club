@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,11 @@ import {
   useTransition,
   type CSSProperties,
 } from "react";
-import { loadDailyPlay, submitDailyAnswer } from "@/lib/actions";
+import {
+  loadDailyPlay,
+  loadShelfleCatalogs,
+  submitDailyAnswer,
+} from "@/lib/actions";
 import {
   MAX_ANSWER_POINTS,
   PERFECT_SCORE,
@@ -130,6 +135,7 @@ export function DailyGame({
   initialFinished,
   leaderboard: initialBoard,
 }: Props) {
+  const router = useRouter();
   const [phase, setPhase] = useState<"splash" | "play" | "how">(
     initialFinished || initialAnswers.length ? "play" : "splash"
   );
@@ -145,6 +151,8 @@ export function DailyGame({
   const [pending, startTransition] = useTransition();
   const [showCatalog, setShowCatalog] = useState(initialFinished);
   const [catalogTab, setCatalogTab] = useState(0);
+  const [catalogsState, setCatalogsState] = useState<Catalog[]>(catalogs);
+  const [catalogsLoading, setCatalogsLoading] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(ROUND_SECONDS);
   const [timerKey, setTimerKey] = useState(0);
   const [climbPulse, setClimbPulse] = useState(0);
@@ -160,6 +168,37 @@ export function DailyGame({
 
   draftRef.current = draft;
 
+  // Sync when server props change (new day after refresh)
+  useEffect(() => {
+    setCatalogsState(catalogs);
+    setBoard(initialBoard);
+    setAnswers(initialAnswers);
+    setScore(initialScore);
+    setFinished(initialFinished);
+  }, [date, catalogs, initialBoard, initialAnswers, initialScore, initialFinished]);
+
+  // New UTC day → refresh so prompts / Daily # roll automatically
+  useEffect(() => {
+    function utcToday() {
+      return new Date().toISOString().slice(0, 10);
+    }
+    function maybeRollover() {
+      if (utcToday() !== date) {
+        window.location.assign("/daily");
+      }
+    }
+    maybeRollover();
+    const id = window.setInterval(maybeRollover, 30_000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") maybeRollover();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [date]);
+
   useEffect(() => {
     const key = ensurePlayerKey();
     setPlayerKey(key);
@@ -171,9 +210,12 @@ export function DailyGame({
       /* ignore */
     }
     let cancelled = false;
-    loadDailyPlay(key).then((state) => {
+    loadDailyPlay(key, { includeLeaderboard: false }).then((state) => {
       if (cancelled) return;
-      if (state.leaderboard?.length) setBoard(state.leaderboard);
+      if (state.date && state.date !== date) {
+        router.refresh();
+        return;
+      }
       if (state.answers.length) {
         setAnswers(state.answers);
         setPhase("play");
@@ -184,13 +226,33 @@ export function DailyGame({
         setShowCatalog(true);
         setPhase("play");
         setStreak(updateStreak(date, true));
+        loadDailyPlay(key, { includeLeaderboard: true }).then((full) => {
+          if (!cancelled && full.leaderboard?.length) setBoard(full.leaderboard);
+        });
       }
       if (state.displayName) setDisplayName(state.displayName);
     });
     return () => {
       cancelled = true;
     };
-  }, [date]);
+  }, [date, router]);
+
+  // Catalogs are heavy — fetch only when the player opens “what you could’ve said”
+  useEffect(() => {
+    if (!showCatalog || catalogsState.length || catalogsLoading) return;
+    let cancelled = false;
+    setCatalogsLoading(true);
+    loadShelfleCatalogs()
+      .then((rows) => {
+        if (!cancelled) setCatalogsState(rows);
+      })
+      .finally(() => {
+        if (!cancelled) setCatalogsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showCatalog, catalogsState.length, catalogsLoading]);
 
   const step = answers.length;
   const current = prompts[step];
@@ -268,9 +330,11 @@ export function DailyGame({
               totalScore: result.totalScore || 0,
             })
           );
-          loadDailyPlay(playerKey).then((state) => {
-            if (state.leaderboard?.length) setBoard(state.leaderboard);
-          });
+          loadDailyPlay(playerKey, { includeLeaderboard: true }).then(
+            (state) => {
+              if (state.leaderboard?.length) setBoard(state.leaderboard);
+            }
+          );
         }
         const tier = result.tier || "miss";
         setReveal({
@@ -716,8 +780,11 @@ export function DailyGame({
 
               {showCatalog ? (
                 <div className="shelfle-catalog">
+                  {catalogsLoading && !catalogsState.length ? (
+                    <p className="shelfle-catalog-loading">Loading shelves…</p>
+                  ) : null}
                   <div className="shelfle-catalog-tabs">
-                    {catalogs.map((c, i) => (
+                    {catalogsState.map((c, i) => (
                       <button
                         key={c.promptIndex}
                         type="button"
@@ -728,12 +795,12 @@ export function DailyGame({
                       </button>
                     ))}
                   </div>
-                  {catalogs[catalogTab] ? (
+                  {catalogsState[catalogTab] ? (
                     <div className="shelfle-catalog-panel">
                       <p className="shelfle-catalog-q">
-                        {catalogs[catalogTab].text}
+                        {catalogsState[catalogTab].text}
                       </p>
-                      {catalogs[catalogTab].groups.map((g) => (
+                      {catalogsState[catalogTab].groups.map((g) => (
                         <div
                           key={g.tier}
                           className={`shelfle-catalog-tier tier-${g.tier}`}

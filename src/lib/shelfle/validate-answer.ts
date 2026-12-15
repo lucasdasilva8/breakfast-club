@@ -53,12 +53,15 @@ async function llmJudge(
 
   const user = `Prompt: ${def.text}\nPlayer answer: ${typed}`;
 
+  const signal = AbortSignal.timeout(2500);
+
   try {
     if (endpoint) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: def.text, answer: typed, system }),
+        signal,
       });
       if (!res.ok) return null;
       return (await res.json()) as LlmJudgeResult;
@@ -79,6 +82,7 @@ async function llmJudge(
           { role: "user", content: user },
         ],
       }),
+      signal,
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {
