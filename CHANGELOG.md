@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
-### Shelfle faster load + daily prompt automation
+### Shelfle faster load + daily prompt automation — `42ce332`
 - `/daily` parallel fetch; catalogs lazy-load; lighter leaderboard query
 - Open Library / LLM calls time out instead of hanging
 - Client auto-reloads when the UTC day rolls; hardened `ensureShelfleDay` races
