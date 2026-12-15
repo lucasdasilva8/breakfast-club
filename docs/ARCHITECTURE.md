@@ -46,15 +46,22 @@ Use this when fixing bugs or adding features. Prefer small changes inside the ow
 ## Shelfle answer pipeline
 
 ```
+ensureShelfleDay (UTC)
+  → lock 7 prompt ids
+  → snapshot curated answer banks onto ShelfleDay.answerBanks (cheap)
+  → optional ?enrich=1 (cron): light Open Library top-ups
+
 Player submit → actions.submitDailyAnswer
-  → sanitize name (profanity) + answer
+  → sanitize name + answer
+  → promptDef from locked day banks
   → shelfle/validate-answer
-       1. bank / fuzzy / Open Library (resolveShelfleAnswer)
-       2. optional LLM if SHELFLE_LLM_URL or OPENAI_API_KEY is set
+       1. bank / fuzzy (fast path)
+       2. Open Library on miss only (short timeout; SHELFLE_OPEN_ACCEPT=0 to disable)
+       3. LLM only if SHELFLE_LLM_ON_SUBMIT=1 + key/URL
   → scoreMatched / DailyAnswer row
 ```
 
-When improving “wrong answers rejected” or “more titles accepted,” change **`src/lib/shelfle/`** + banks — not `DailyGame.tsx`.
+When improving acceptance quality, expand **curated banks** or run **ensure?enrich=1** — don’t put heavy work on every guess.
 
 ## Friends pipeline
 

@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
+### Shelfle locked day banks (Krillion-style, light compute)
+- Each day snapshots curated answers onto `ShelfleDay.answerBanks` for fast matching
+- Play: bank/fuzzy first; OL only on miss (timeout); LLM opt-in via `SHELFLE_LLM_ON_SUBMIT=1`
+- Optional cron enrich: `/api/shelfle/ensure?enrich=1` to widen banks without slowing players
+
 ### Shelfle faster load + daily prompt automation — `42ce332`
 - `/daily` parallel fetch; catalogs lazy-load; lighter leaderboard query
 - Open Library / LLM calls time out instead of hanging

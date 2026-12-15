@@ -440,15 +440,22 @@ function differsFromTitle(typed: string, title: string): boolean {
     stripArticle(normalizeAnswer(typed)) !== stripArticle(normalizeAnswer(title));
 }
 
+export type ResolveOptions = {
+  /** When false, skip Open Library (play stays on locked bank only). Default true. */
+  openLibrary?: boolean;
+};
+
 /**
- * Resolve a player answer like Krillion: bank → autocorrect → open catalog.
+ * Resolve a player answer: locked/curated bank → fuzzy → optional Open Library.
  */
 export async function resolveShelfleAnswer(
   def: ShelflePromptDef,
-  raw: string
+  raw: string,
+  opts?: ResolveOptions
 ): Promise<ResolvedAnswer | null> {
   const typed = raw.trim();
   if (typed.length < 2) return null;
+  const allowOl = opts?.openLibrary !== false;
 
   const near = nearestBankAnswer(def, typed);
 
@@ -477,7 +484,20 @@ export async function resolveShelfleAnswer(
     };
   }
 
-  // 3) Open Library — wide acceptance when the book fits the prompt
+  if (!allowOl) {
+    if (near && near.score >= 48) {
+      return {
+        title: near.entry.title,
+        tier: near.entry.tier,
+        source: "autocorrect",
+        autocorrected: true,
+        typed,
+      };
+    }
+    return null;
+  }
+
+  // 3) Open Library — short timeout; only when bank miss
   try {
     const docs = await searchBooksRich(typed, 8);
     const fitted = docs.filter((d) => fitsPrompt(def.id, d));

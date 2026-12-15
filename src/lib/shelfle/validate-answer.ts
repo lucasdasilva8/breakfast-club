@@ -1,11 +1,10 @@
 /**
  * Shelfle answer pipeline — single entry point for “does this count?”
  *
- * Order:
- *  1) Curated bank + fuzzy autocorrect + Open Library (resolveShelfleAnswer)
- *  2) Optional LLM judge when deterministic paths miss (SHELFLE_LLM_URL or OPENAI_API_KEY)
- *
- * Keep game UI / actions calling this module only — not openlibrary/bank directly.
+ * Order (kept light for smooth play):
+ *  1) Locked/curated bank + fuzzy autocorrect
+ *  2) Open Library only on bank miss (short timeout; disable with SHELFLE_OPEN_ACCEPT=0)
+ *  3) LLM only if SHELFLE_LLM_ON_SUBMIT=1 and a key/URL is set
  */
 import type { ShelflePromptDef } from "@/lib/shelfle-bank";
 import {
@@ -38,6 +37,8 @@ async function llmJudge(
   def: ShelflePromptDef,
   typed: string
 ): Promise<LlmJudgeResult | null> {
+  // Opt-in per submit so play stays snappy unless you explicitly enable it
+  if (process.env.SHELFLE_LLM_ON_SUBMIT?.trim() !== "1") return null;
   const endpoint = process.env.SHELFLE_LLM_URL?.trim();
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!endpoint && !apiKey) return null;
@@ -106,13 +107,16 @@ const TIERS = new Set([
 
 /**
  * Validate a Shelfle answer for a locked prompt definition.
- * Prefer deterministic matching; LLM is an optional safety net.
+ * Prefer bank matching; remote calls are gated for speed.
  */
 export async function validateShelfleAnswer(
   def: ShelflePromptDef,
   raw: string
 ): Promise<ValidatedAnswer | null> {
-  const resolved = await resolveShelfleAnswer(def, raw);
+  const allowOl = process.env.SHELFLE_OPEN_ACCEPT?.trim() !== "0";
+  const resolved = await resolveShelfleAnswer(def, raw, {
+    openLibrary: allowOl,
+  });
   if (resolved) {
     return {
       ...resolved,

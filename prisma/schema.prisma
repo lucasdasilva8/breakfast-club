@@ -301,6 +301,8 @@ model ShelfleDay {
   shelfNumber Int
   /// JSON string[] of prompt ids in order
   promptIds   String
+  /// JSON LockedPromptBank[] — pre-aggregated answers for fast matching
+  answerBanks String?
   createdAt   DateTime @default(now())
 }
 

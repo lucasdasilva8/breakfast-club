@@ -1115,7 +1115,13 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     return { ok: false, message: "That prompt isn’t available today." };
   }
 
-  const def = promptDefForDaily(date, promptIndex, day.promptIds);
+  // Prefer the day's locked answer bank (fast, stable) over live bank module
+  const def = promptDefForDaily(
+    date,
+    promptIndex,
+    day.promptIds,
+    day.answerBanksJson
+  );
   if (!def) {
     return { ok: false, message: "That prompt isn’t available today." };
   }

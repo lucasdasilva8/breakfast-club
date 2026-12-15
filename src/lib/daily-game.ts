@@ -108,42 +108,96 @@ export function promptsForDate(date: string): DailyPrompt[] {
   return promptsFromIds(pickPromptIdsForDate(date));
 }
 
-function dayPayload(row: {
-  date: string;
-  shelfNumber: number;
-  promptIds: string;
-}, created: boolean) {
+function defsForIds(ids: string[]): ShelflePromptDef[] {
+  return ids
+    .map((id) => PROMPT_BANK.find((p) => p.id === id))
+    .filter((d): d is ShelflePromptDef => Boolean(d));
+}
+
+async function snapshotBanks(
+  ids: string[],
+  enrich: boolean
+): Promise<string> {
+  const {
+    buildLockedBanksFromDefs,
+    enrichLockedBanks,
+    serializeAnswerBanks,
+  } = await import("@/lib/shelfle/day-banks");
+  const defs = defsForIds(ids);
+  let banks = buildLockedBanksFromDefs(defs);
+  if (enrich) {
+    banks = await enrichLockedBanks(banks, defs);
+  }
+  return serializeAnswerBanks(banks);
+}
+
+function dayPayload(
+  row: {
+    date: string;
+    shelfNumber: number;
+    promptIds: string;
+    answerBanks?: string | null;
+  },
+  created: boolean
+) {
   const ids = JSON.parse(row.promptIds) as string[];
   return {
     date: row.date,
     shelfNumber: row.shelfNumber,
     promptIds: ids,
     prompts: promptsFromIds(ids),
+    answerBanksJson: row.answerBanks ?? null,
     created,
   };
 }
 
 /**
- * Lock today’s 7 prompts (idempotent). Safe under concurrent first hits.
- * Automation: also hit POST /api/shelfle/ensure on a daily cron (see render.yaml).
+ * Lock today’s 7 prompts + answer-bank snapshot (idempotent).
+ * `enrich: true` optionally pulls a few Open Library titles (use from cron only).
  */
-export async function ensureShelfleDay(date = todayUtcDate()) {
+export async function ensureShelfleDay(
+  date = todayUtcDate(),
+  opts?: { enrich?: boolean }
+) {
+  const enrich = Boolean(opts?.enrich);
   const existing = await prisma.shelfleDay.findUnique({ where: { date } });
-  if (existing) return dayPayload(existing, false);
+  if (existing) {
+    if (!existing.answerBanks) {
+      const ids = JSON.parse(existing.promptIds) as string[];
+      const answerBanks = await snapshotBanks(ids, enrich);
+      const updated = await prisma.shelfleDay.update({
+        where: { date },
+        data: { answerBanks },
+      });
+      return dayPayload(updated, false);
+    }
+    if (enrich) {
+      const ids = JSON.parse(existing.promptIds) as string[];
+      const answerBanks = await snapshotBanks(ids, true);
+      const updated = await prisma.shelfleDay.update({
+        where: { date },
+        data: { answerBanks },
+      });
+      return dayPayload(updated, false);
+    }
+    return dayPayload(existing, false);
+  }
 
   const promptIds = pickPromptIdsForDate(date);
   const shelfNumber = shelfNumberForDate(date);
+  // Curated snapshot is CPU-only and cheap — always lock with the day
+  const answerBanks = await snapshotBanks(promptIds, enrich);
   try {
     const created = await prisma.shelfleDay.create({
       data: {
         date,
         shelfNumber,
         promptIds: JSON.stringify(promptIds),
+        answerBanks,
       },
     });
     return dayPayload(created, true);
   } catch {
-    // Race: another request created the row — re-read
     const raced = await prisma.shelfleDay.findUnique({ where: { date } });
     if (raced) return dayPayload(raced, false);
     throw new Error(`Could not lock Shelfle day ${date}`);
@@ -157,8 +211,29 @@ export async function getShelfleDay(date = todayUtcDate()) {
 export function promptDefForDaily(
   date: string,
   promptIndex: number,
-  lockedIds?: string[]
+  lockedIds?: string[],
+  answerBanksJson?: string | null
 ): ShelflePromptDef | null {
+  if (answerBanksJson) {
+    // Lazy require-style import avoided — sync parse
+    try {
+      const banks = JSON.parse(answerBanksJson) as {
+        promptId: string;
+        text: string;
+        answers: BankAnswer[];
+      }[];
+      const bank = banks[promptIndex];
+      if (bank?.answers?.length) {
+        return {
+          id: bank.promptId,
+          text: bank.text,
+          answers: bank.answers,
+        };
+      }
+    } catch {
+      /* fall through */
+    }
+  }
   const ids = lockedIds || pickPromptIdsForDate(date);
   const id = ids[promptIndex];
   if (!id) return null;
