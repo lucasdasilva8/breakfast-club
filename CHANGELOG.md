@@ -9,6 +9,12 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
+### Shelfle bible cap + daily prompt freshness
+- Bare “bible” / “holy bible” no longer bank-matches or autocorrects into Gutenberg etc. — name the edition (e.g. Gutenberg Bible)
+- Daily picker avoids the previous 2 UTC days’ prompts (fixes same-feeling shelves on the small bank)
+- Unplayed today can re-lock when overlap with yesterday is still too high
+- Pull polish: flight wake + dust motes, smoother continuous handoff
+
 ### Shelfle end screen + “could’ve said”
 - Answer shelf now uses locked day banks (not the thin static prompt list)
 - Post-game: cleaner score/percentile header, your climbs recap, collapsed answer shelf with “you said” + rarity points

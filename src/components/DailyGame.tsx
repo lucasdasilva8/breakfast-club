@@ -354,7 +354,7 @@ export function DailyGame({
           pullIndex: pull.index,
         });
         if (matched) {
-          // Climb once the shelf tease + quick open have finished
+          // Climb once the shelf tease + open have finished
           window.setTimeout(() => {
             setClimbTier(tier);
             setClimbPulse(climbIntensity(tier));
@@ -362,7 +362,7 @@ export function DailyGame({
               setClimbPulse(0);
               setClimbTier(null);
             }, 1200 + climbIntensity(tier) * 500);
-          }, 1750);
+          }, 1950);
         }
         setDraft("");
         setError(null);
@@ -536,6 +536,16 @@ export function DailyGame({
             }}
             aria-hidden
           />
+          <div
+            className="shelfle-pull-motes"
+            style={{
+              ["--pull-x" as string]: reveal.originX,
+              ["--pull-y" as string]: reveal.originY,
+            }}
+            aria-hidden
+          >
+            <i /><i /><i /><i /><i /><i />
+          </div>
           <div
             className={`shelfle-pull-book tier-${reveal.tier}${
               reveal.matched ? " is-hit" : " is-miss"

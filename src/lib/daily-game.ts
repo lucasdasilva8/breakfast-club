@@ -76,18 +76,86 @@ export function getPromptBank(): ShelflePromptDef[] {
   return PROMPT_BANK;
 }
 
-/** Deterministic 7 prompt ids for a calendar day (same for everyone). */
+function shiftUtcDate(date: string, deltaDays: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const t = Date.UTC(y, m - 1, d) + deltaDays * 86400000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/**
+ * Deterministic 7 prompt ids for a calendar day (same for everyone).
+ * Avoids prompts used on the previous 2 UTC days so consecutive shelves feel fresh
+ * (24-prompt bank otherwise repeats heavily day-to-day).
+ */
 export function pickPromptIdsForDate(date: string): string[] {
+  return pickPromptIdsMemo(date, new Map());
+}
+
+function pickPromptIdsMemo(
+  date: string,
+  memo: Map<string, string[]>
+): string[] {
+  const cached = memo.get(date);
+  if (cached) return cached;
+
+  // Before launch, no anti-repeat history — keeps recursion bounded
+  if (date < SHELFLE_EPOCH) {
+    const early = pickPromptIdsRaw(date);
+    memo.set(date, early);
+    return early;
+  }
+
+  const banned = new Set<string>([
+    ...pickPromptIdsMemo(shiftUtcDate(date, -1), memo),
+    ...pickPromptIdsMemo(shiftUtcDate(date, -2), memo),
+  ]);
+
+  let picks = pickPromptIdsRaw(date, banned);
+  if (picks.length < DAILY_PROMPT_COUNT) {
+    const fill = pickPromptIdsRaw(date);
+    const seen = new Set(picks);
+    // Prefer titles that weren’t on the last two days
+    for (const id of fill) {
+      if (banned.has(id) || seen.has(id)) continue;
+      picks.push(id);
+      seen.add(id);
+      if (picks.length >= DAILY_PROMPT_COUNT) break;
+    }
+    // Last resort if the bank is too small
+    if (picks.length < DAILY_PROMPT_COUNT) {
+      for (const id of fill) {
+        if (seen.has(id)) continue;
+        picks.push(id);
+        seen.add(id);
+        if (picks.length >= DAILY_PROMPT_COUNT) break;
+      }
+    }
+  }
+
+  picks = picks.slice(0, DAILY_PROMPT_COUNT);
+  memo.set(date, picks);
+  return picks;
+}
+
+/** Raw LCG pick; optional ban list skips recently used prompt ids. */
+function pickPromptIdsRaw(
+  date: string,
+  banned?: Set<string>
+): string[] {
   const seed = hashDate(`shelfle:${date}`);
   const picks: string[] = [];
-  const used = new Set<number>();
+  const usedIdx = new Set<number>();
   let cursor = seed;
-  while (picks.length < DAILY_PROMPT_COUNT) {
+  let guard = 0;
+  while (picks.length < DAILY_PROMPT_COUNT && guard < PROMPT_BANK.length * 8) {
+    guard += 1;
     cursor = (cursor * 1664525 + 1013904223) >>> 0;
     const idx = cursor % PROMPT_BANK.length;
-    if (used.has(idx)) continue;
-    used.add(idx);
-    picks.push(PROMPT_BANK[idx].id);
+    if (usedIdx.has(idx)) continue;
+    const id = PROMPT_BANK[idx].id;
+    if (banned?.has(id)) continue;
+    usedIdx.add(idx);
+    picks.push(id);
   }
   return picks;
 }
@@ -155,30 +223,64 @@ function dayPayload(
  * Lock today’s 7 prompts + answer-bank snapshot (idempotent).
  * `enrich: true` optionally pulls a few Open Library titles (use from cron only).
  */
+async function dayHasPlays(date: string): Promise<boolean> {
+  const n = await prisma.dailyPlay.count({ where: { date } });
+  return n > 0;
+}
+
+/** Overlap count between two prompt-id lists. */
+function promptOverlap(a: string[], b: string[]): number {
+  const setB = new Set(b);
+  return a.filter((id) => setB.has(id)).length;
+}
+
 export async function ensureShelfleDay(
   date = todayUtcDate(),
   opts?: { enrich?: boolean }
 ) {
   const enrich = Boolean(opts?.enrich);
-  const existing = await prisma.shelfleDay.findUnique({ where: { date } });
+  let existing = await prisma.shelfleDay.findUnique({ where: { date } });
+
   if (existing) {
-    if (!existing.answerBanks) {
-      const ids = JSON.parse(existing.promptIds) as string[];
-      const answerBanks = await snapshotBanks(ids, enrich);
-      const updated = await prisma.shelfleDay.update({
-        where: { date },
-        data: { answerBanks },
+    const ids = JSON.parse(existing.promptIds) as string[];
+
+    // Re-lock only when nobody has played yet and the locked set still overlaps
+    // yesterday too hard (common with the small bank before anti-repeat).
+    if (!(await dayHasPlays(date))) {
+      const fresh = pickPromptIdsForDate(date);
+      const prev = await prisma.shelfleDay.findUnique({
+        where: { date: shiftUtcDate(date, -1) },
       });
-      return dayPayload(updated, false);
+      const prevIds = prev
+        ? (JSON.parse(prev.promptIds) as string[])
+        : pickPromptIdsRaw(shiftUtcDate(date, -1));
+      const staleOverlap = promptOverlap(ids, prevIds);
+      const freshOverlap = promptOverlap(fresh, prevIds);
+      const alreadyFresh =
+        ids.length === fresh.length && ids.every((id, i) => id === fresh[i]);
+      if (!alreadyFresh && staleOverlap >= 3 && freshOverlap < staleOverlap) {
+        existing = await prisma.shelfleDay.update({
+          where: { date },
+          data: {
+            promptIds: JSON.stringify(fresh),
+            answerBanks: await snapshotBanks(fresh, enrich),
+            shelfNumber: shelfNumberForDate(date),
+          },
+        });
+      }
     }
-    if (enrich) {
-      const ids = JSON.parse(existing.promptIds) as string[];
-      const answerBanks = await snapshotBanks(ids, true);
-      const updated = await prisma.shelfleDay.update({
+
+    const lockedIds = JSON.parse(existing.promptIds) as string[];
+    if (!existing.answerBanks) {
+      existing = await prisma.shelfleDay.update({
         where: { date },
-        data: { answerBanks },
+        data: { answerBanks: await snapshotBanks(lockedIds, enrich) },
       });
-      return dayPayload(updated, false);
+    } else if (enrich) {
+      existing = await prisma.shelfleDay.update({
+        where: { date },
+        data: { answerBanks: await snapshotBanks(lockedIds, true) },
+      });
     }
     return dayPayload(existing, false);
   }

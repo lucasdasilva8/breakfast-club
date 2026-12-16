@@ -8,6 +8,10 @@
  */
 import type { ShelflePromptDef } from "@/lib/shelfle-bank";
 import {
+  bibleMatchAllowed,
+  isBareBibleAnswer,
+} from "@/lib/shelfle-bible";
+import {
   resolveShelfleAnswer,
   type ResolvedAnswer,
 } from "@/lib/shelfle-resolve";
@@ -126,13 +130,16 @@ export async function validateShelfleAnswer(
 
   const typed = raw.trim();
   if (typed.length < 2) return null;
+  // Don’t let the LLM promote bare “bible” into an edition
+  if (isBareBibleAnswer(typed)) return null;
 
   const judged = await llmJudge(def, typed);
   if (
     judged?.ok &&
     judged.title &&
     judged.tier &&
-    TIERS.has(judged.tier)
+    TIERS.has(judged.tier) &&
+    bibleMatchAllowed(typed, judged.title)
   ) {
     return {
       title: judged.title.trim().slice(0, 160),

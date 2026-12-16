@@ -323,8 +323,8 @@ body:has(.shelfle-root) main {
   z-index: 40;
   image-rendering: auto;
   transform-origin: 50% 100%;
-  /* One continuous slow ease — no mid stops (those read as choppy intervals) */
-  animation: px-spine-extract 1.25s cubic-bezier(0.4, 0.05, 0.2, 1) both;
+  /* Slow continuous tease off the plank */
+  animation: px-spine-extract 1.35s cubic-bezier(0.42, 0.02, 0.18, 1) both;
   will-change: transform, opacity;
 }
 
@@ -341,7 +341,7 @@ body:has(.shelfle-root) main {
     opacity: 1;
   }
   to {
-    transform: translate3d(0, -72%, 0) scale(1.28, 1.12);
+    transform: translate3d(0, -85%, 0) scale(1.45, 1.2);
     opacity: 0;
   }
 }
@@ -1161,9 +1161,11 @@ body:has(.shelfle-root) main {
   position: absolute;
   inset: 0;
   border: none;
-  background: rgba(14, 8, 4, 0.68);
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 48%, rgba(60, 36, 16, 0.25), transparent 70%),
+    rgba(10, 6, 3, 0.72);
   cursor: pointer;
-  animation: shelfle-backdrop-in 1.1s cubic-bezier(0.33, 1, 0.68, 1) 0.35s both;
+  animation: shelfle-backdrop-in 1s cubic-bezier(0.33, 1, 0.68, 1) 0.4s both;
 }
 
 @keyframes shelfle-backdrop-in {
@@ -1186,16 +1188,86 @@ body:has(.shelfle-root) main {
   border: 2px solid #1a120c;
   border-radius: 1px 2px 2px 1px;
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 35%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 40%),
     linear-gradient(180deg, #6b2b28 0%, #4a1e1c 55%, #3a1816 100%);
   box-shadow:
     inset -2px 0 0 rgba(0, 0, 0, 0.35),
-    inset 1px 0 0 rgba(255, 230, 180, 0.12),
-    0 0 18px rgba(245, 196, 0, 0.35);
+    inset 1px 0 0 rgba(255, 230, 180, 0.14),
+    0 0 22px rgba(245, 196, 0, 0.4);
   transform-origin: 50% 50%;
-  /* Starts mid-shelf-lift; one continuous arc (no mid keyframes) */
-  animation: shelfle-flight 0.95s cubic-bezier(0.22, 0.8, 0.28, 1) 0.55s both;
+  /* Overlaps shelf tease; continuous arc into the card */
+  animation: shelfle-flight 1.05s cubic-bezier(0.2, 0.75, 0.2, 1) 0.6s both;
   will-change: transform, opacity;
+}
+
+.shelfle-flight-book::before {
+  content: "";
+  position: absolute;
+  inset: 8% -180% 8% 100%;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, rgba(245, 230, 200, 0.55), transparent);
+  opacity: 0;
+  animation: shelfle-flight-wake 1.05s cubic-bezier(0.2, 0.75, 0.2, 1) 0.6s both;
+}
+
+@keyframes shelfle-flight-wake {
+  from { opacity: 0; transform: scaleX(0.2); }
+  to { opacity: 0.7; transform: scaleX(1); }
+}
+
+/* Dust motes along the pull path */
+.shelfle-pull-motes {
+  --pull-x: 50;
+  --pull-y: 40;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shelfle-pull-motes i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 1px;
+  background: #f0d59a;
+  opacity: 0;
+  animation: shelfle-mote-drift 1.15s cubic-bezier(0.2, 0.75, 0.2, 1) 0.55s both;
+}
+
+.shelfle-pull-motes i:nth-child(1) { --mx: -18px; --my: 12px; animation-delay: 0.58s; }
+.shelfle-pull-motes i:nth-child(2) { --mx: 22px; --my: -8px; animation-delay: 0.66s; width: 3px; height: 3px; }
+.shelfle-pull-motes i:nth-child(3) { --mx: -8px; --my: -20px; animation-delay: 0.72s; }
+.shelfle-pull-motes i:nth-child(4) { --mx: 14px; --my: 18px; animation-delay: 0.8s; width: 5px; height: 2px; }
+.shelfle-pull-motes i:nth-child(5) { --mx: -24px; --my: -4px; animation-delay: 0.88s; width: 3px; height: 3px; }
+.shelfle-pull-motes i:nth-child(6) { --mx: 10px; --my: -16px; animation-delay: 0.94s; }
+
+@keyframes shelfle-mote-drift {
+  0% {
+    opacity: 0;
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 1vw),
+        calc((var(--pull-y) - 50) * 1vh),
+        0
+      )
+      scale(0.6);
+  }
+  25% { opacity: 0.85; }
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 0.15vw + var(--mx, 0px)),
+        calc((var(--pull-y) - 50) * 0.1vh + var(--my, 0px) - 2vh),
+        0
+      )
+      scale(1.2);
+  }
 }
 
 .shelfle-flight-book.tier-common {
@@ -1244,11 +1316,11 @@ body:has(.shelfle-root) main {
         calc((var(--pull-y) - 50) * 1vh),
         0
       )
-      scale(0.95);
+      scale(0.9);
   }
   to {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1.9);
+    transform: translate3d(0, -0.4vh, 0) scale(2.05);
   }
 }
 
@@ -1258,40 +1330,47 @@ body:has(.shelfle-root) main {
   position: relative;
   z-index: 2;
   width: min(100%, 18rem);
-  transform-origin: 50% 50%;
-  /* Opens as the flight arrives — single continuous ease */
-  animation: shelfle-book-emerge 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both;
+  transform-origin: 50% 55%;
+  /* Opens as the flight arrives — one continuous ease from spine → cover */
+  animation: shelfle-book-emerge 0.95s cubic-bezier(0.16, 1, 0.3, 1) 1.25s both;
   will-change: transform, opacity;
 }
 
 .shelfle-pull-cover,
 .shelfle-reveal-ok {
-  animation: shelfle-pull-content-in 0.35s ease-out 1.55s both;
+  animation: shelfle-pull-content-in 0.4s ease-out 1.7s both;
 }
 
 @keyframes shelfle-pull-content-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes shelfle-book-emerge {
   from {
     opacity: 0;
-    transform: scaleX(0.08) scaleY(0.88);
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 0.12vw),
+        calc((var(--pull-y) - 50) * 0.08vh),
+        0
+      )
+      scaleX(0.09) scaleY(0.9);
   }
   to {
     opacity: 1;
-    transform: scaleX(1) scaleY(1);
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1);
   }
 }
 
 .shelfle-pull-glow {
   position: absolute;
-  inset: -22%;
+  inset: -28%;
   border-radius: 50%;
-  filter: blur(22px);
+  background: radial-gradient(circle, rgba(255, 229, 102, 0.55), transparent 68%);
+  filter: blur(18px);
   opacity: 0;
-  animation: shelfle-glow 2.4s ease-in-out 1.6s infinite alternate;
+  animation: shelfle-glow 2.2s ease-in-out 1.75s infinite alternate;
   pointer-events: none;
 }
 
@@ -1916,6 +1995,8 @@ body:has(.shelfle-root) main {
   .px-shelf-world,
   .shelfle-pull-book,
   .shelfle-flight-book,
+  .shelfle-flight-book::before,
+  .shelfle-pull-motes i,
   .px-spine.pulling,
   .shelfle-title span,
   .px-shelf-lamp,

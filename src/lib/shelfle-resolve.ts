@@ -1,5 +1,9 @@
 import type { BankAnswer, RarityTier, ShelflePromptDef } from "@/lib/shelfle-bank";
 import {
+  bibleMatchAllowed,
+  isBareBibleAnswer,
+} from "@/lib/shelfle-bible";
+import {
   candidatesFor,
   keyForm,
   levenshtein,
@@ -456,12 +460,13 @@ export async function resolveShelfleAnswer(
   const typed = raw.trim();
   if (typed.length < 2) return null;
   const allowOl = opts?.openLibrary !== false;
+  const bareBible = isBareBibleAnswer(typed);
 
-  const near = nearestBankAnswer(def, typed);
+  const near = bareBible ? null : nearestBankAnswer(def, typed);
 
   // 1) Strong bank match (still flag autocorrect if spelling differed)
   const bankHit = matchBankAnswer(def, typed);
-  if (bankHit) {
+  if (bankHit && bibleMatchAllowed(typed, bankHit.title)) {
     const fixed = differsFromTitle(typed, bankHit.title);
     return {
       title: bankHit.title,
@@ -472,9 +477,16 @@ export async function resolveShelfleAnswer(
     };
   }
 
+  // Bare “bible” never autocorrects into Gutenberg / Holy Bible / etc.
+  if (bareBible) return null;
+
   // 2) Autocorrect to nearest bank title (typos / near misses)
   // Score ~58+ ≈ one or two character errors on typical titles
-  if (near && near.score >= 58) {
+  if (
+    near &&
+    near.score >= 58 &&
+    bibleMatchAllowed(typed, near.entry.title)
+  ) {
     return {
       title: near.entry.title,
       tier: near.entry.tier,
@@ -485,7 +497,11 @@ export async function resolveShelfleAnswer(
   }
 
   if (!allowOl) {
-    if (near && near.score >= 48) {
+    if (
+      near &&
+      near.score >= 48 &&
+      bibleMatchAllowed(typed, near.entry.title)
+    ) {
       return {
         title: near.entry.title,
         tier: near.entry.tier,
@@ -508,6 +524,7 @@ export async function resolveShelfleAnswer(
     let bestDocScore = 0;
     for (const d of pool) {
       const t = d.title || "";
+      if (!bibleMatchAllowed(typed, t)) continue;
       const s = Math.max(
         editScore(normalizeAnswer(typed), normalizeAnswer(t)),
         editScore(keyForm(typed), keyForm(t)),
@@ -522,7 +539,8 @@ export async function resolveShelfleAnswer(
     if (
       bestDoc &&
       bestDocScore >= 55 &&
-      fitsPrompt(def.id, bestDoc)
+      fitsPrompt(def.id, bestDoc) &&
+      bibleMatchAllowed(typed, bestDoc.title || "")
     ) {
       const fixed = differsFromTitle(typed, bestDoc.title);
       return {
@@ -535,7 +553,11 @@ export async function resolveShelfleAnswer(
     }
 
     const best = pickBestDoc(typed, pool);
-    if (best && fitsPrompt(def.id, best)) {
+    if (
+      best &&
+      fitsPrompt(def.id, best) &&
+      bibleMatchAllowed(typed, best.title || "")
+    ) {
       const sim = titleSimilarity(typed, best.title || "");
       if (sim >= 0.45) {
         const fixed = differsFromTitle(typed, best.title);
@@ -550,7 +572,11 @@ export async function resolveShelfleAnswer(
     }
 
     // Medium bank near-miss as fallback
-    if (near && near.score >= 48) {
+    if (
+      near &&
+      near.score >= 48 &&
+      bibleMatchAllowed(typed, near.entry.title)
+    ) {
       return {
         title: near.entry.title,
         tier: near.entry.tier,
@@ -560,7 +586,11 @@ export async function resolveShelfleAnswer(
       };
     }
   } catch {
-    if (near && near.score >= 50) {
+    if (
+      near &&
+      near.score >= 50 &&
+      bibleMatchAllowed(typed, near.entry.title)
+    ) {
       return {
         title: near.entry.title,
         tier: near.entry.tier,

@@ -1,4 +1,22 @@
 import type { BankAnswer, ShelflePromptDef } from "@/lib/shelfle-bank";
+import { bibleMatchAllowed, isBareBibleAnswer } from "@/lib/shelfle-bible";
+
+/** Single trailing words that must not contain-match a longer title alone. */
+const GENERIC_TRAILERS = new Set([
+  "bible",
+  "book",
+  "novel",
+  "story",
+  "tale",
+  "poem",
+  "poems",
+  "letters",
+  "diary",
+  "journal",
+  "gospel",
+  "psalter",
+  "codex",
+]);
 
 const STOP = new Set([
   "the",
@@ -116,15 +134,18 @@ export function candidatesFor(entry: BankAnswer): string[] {
       if (v.length >= 2) out.add(v);
     }
 
-    // Series-friendly: first 2–4 content words
+    // Series-friendly: first 2–4 content words (skip weak leftovers like "line bible")
     const parts = keyForm(n0).split(" ").filter(Boolean);
     if (parts.length >= 2) {
-      out.add(parts.slice(0, 2).join(" "));
+      const head2 = parts.slice(0, 2).join(" ");
+      if (!(parts.length === 2 && GENERIC_TRAILERS.has(parts[1]!))) {
+        out.add(head2);
+      }
       if (parts.length >= 3) out.add(parts.slice(0, 3).join(" "));
     }
   }
 
-  return [...out];
+  return [...out].filter((c) => c.length >= 2);
 }
 
 type Scored = { entry: BankAnswer; score: number; len: number };
@@ -142,6 +163,8 @@ export function matchBankAnswer(
   const compact = stripArticle(cleaned);
   const key = keyForm(cleaned);
   if (!key && compact.length < 2) return null;
+  // Bare “bible” must never bank-match an edition via containment / fuzzy
+  if (isBareBibleAnswer(raw)) return null;
 
   const scored: Scored[] = [];
 
@@ -171,10 +194,13 @@ export function matchBankAnswer(
       // Containment either way (require meaningful length)
       if (cand.length >= 4) {
         const ck = keyForm(cand);
+        const trailerOnly =
+          GENERIC_TRAILERS.has(compact) || GENERIC_TRAILERS.has(key);
         if (
-          compact.includes(cand) ||
-          cleaned.includes(cand) ||
-          (ck.length >= 3 && key.length >= 3 && key.includes(ck))
+          !trailerOnly &&
+          (compact.includes(cand) ||
+            cleaned.includes(cand) ||
+            (ck.length >= 3 && key.length >= 3 && key.includes(ck)))
         ) {
           const s = 70 + cand.length;
           if (s > bestLocal) {
@@ -184,9 +210,10 @@ export function matchBankAnswer(
           continue;
         }
         if (
+          !trailerOnly &&
           cand.includes(compact) &&
           compact.length >= 4 &&
-          compact.length / cand.length >= 0.45
+          compact.length / cand.length >= 0.55
         ) {
           const s = 60 + compact.length;
           if (s > bestLocal) {
@@ -236,5 +263,7 @@ export function matchBankAnswer(
   scored.sort((a, b) => b.score - a.score || b.len - a.len);
   // Guard: very weak fuzzy-only hits with tiny overlap discarded
   if (scored[0].score < 45) return null;
-  return scored[0].entry;
+  const best = scored[0].entry;
+  if (!bibleMatchAllowed(raw, best.title)) return null;
+  return best;
 }
