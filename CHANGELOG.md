@@ -9,6 +9,11 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
+### Shelfle shelf→flight→card pull
+- Slow suspense pull: shelf tease → long flight → delayed card open → title/points reveal
+- Dropped mid-animation filters / 3D rotates (main stutter source); climb flash is an overlay
+- Climb pulse waits until the open finishes so motions don’t fight
+
 ### Shelfle smoother pull + fixed ladder climb — `008b8a7`
 - Book emerge / spine pull slowed with more keyframes (less choppy)
 - Climber now rises via `bottom %` on the ladder (translateY % never left the character box)

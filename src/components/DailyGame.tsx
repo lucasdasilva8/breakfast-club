@@ -351,12 +351,15 @@ export function DailyGame({
           pullIndex: pull.index,
         });
         if (matched) {
-          setClimbTier(tier);
-          setClimbPulse(climbIntensity(tier));
+          // Climb after the slow shelf→flight→open payoff
           window.setTimeout(() => {
-            setClimbPulse(0);
-            setClimbTier(null);
-          }, 1200 + climbIntensity(tier) * 600);
+            setClimbTier(tier);
+            setClimbPulse(climbIntensity(tier));
+            window.setTimeout(() => {
+              setClimbPulse(0);
+              setClimbTier(null);
+            }, 1400 + climbIntensity(tier) * 550);
+          }, 3000);
         }
         setDraft("");
         setError(null);
@@ -507,7 +510,17 @@ export function DailyGame({
             onClick={dismissReveal}
           />
           <div
-            className={`shelfle-pull-book tier-${reveal.tier}`}
+            className={`shelfle-flight-book tier-${reveal.tier}`}
+            style={{
+              ["--pull-x" as string]: reveal.originX,
+              ["--pull-y" as string]: reveal.originY,
+            }}
+            aria-hidden
+          />
+          <div
+            className={`shelfle-pull-book tier-${reveal.tier}${
+              reveal.matched ? " is-hit" : " is-miss"
+            }`}
             style={{
               ["--pull-x" as string]: reveal.originX,
               ["--pull-y" as string]: reveal.originY,

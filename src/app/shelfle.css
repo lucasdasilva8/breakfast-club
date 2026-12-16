@@ -93,8 +93,15 @@ body:has(.shelfle-root) main {
     cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.shelfle-stage.is-climbing {
-  animation: shelfle-climb-jolt calc(0.9s + var(--climb-amp, 0.4) * 0.35s)
+/* Soft flash via overlay — avoid filter on the whole stage (causes stutter) */
+.shelfle-stage.is-climbing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: rgba(255, 236, 190, 0.07);
+  animation: shelfle-climb-flash calc(0.9s + var(--climb-amp, 0.4) * 0.35s)
     cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
@@ -114,10 +121,10 @@ body:has(.shelfle-root) main {
   }
 }
 
-@keyframes shelfle-climb-jolt {
-  0% { filter: brightness(1); }
-  40% { filter: brightness(1.06); }
-  100% { filter: brightness(1); }
+@keyframes shelfle-climb-flash {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .shelfle-stage.climb-legendary.is-climbing {
@@ -236,6 +243,7 @@ body:has(.shelfle-root) main {
   image-rendering: pixelated;
   transform-origin: 50% 100%;
   transition: transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+  backface-visibility: hidden;
 }
 
 .px-spine-edge {
@@ -305,26 +313,50 @@ body:has(.shelfle-root) main {
   display: none;
 }
 
-.px-spine.pulling {
-  z-index: 5;
-  animation: px-spine-extract 1.65s cubic-bezier(0.33, 1, 0.32, 1) both;
-  filter: brightness(1.25) saturate(1.15);
+.px-shelf-row:has(.px-spine.pulling),
+.px-shelf-books:has(.px-spine.pulling) {
+  z-index: 20;
+  overflow: visible;
 }
 
-.px-spine.pulling.tier-common { box-shadow: 0 0 12px #d4c4a8, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
-.px-spine.pulling.tier-uncommon { box-shadow: 0 0 14px #8fbc6b, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
-.px-spine.pulling.tier-rare { box-shadow: 0 0 16px #5eb0d8, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
-.px-spine.pulling.tier-epic { box-shadow: 0 0 18px #c47a2c, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
-.px-spine.pulling.tier-legendary { box-shadow: 0 0 22px #ffe566, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
-.px-spine.pulling.tier-miss { box-shadow: 0 0 10px #6b5a4a, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling {
+  z-index: 40;
+  image-rendering: auto;
+  transform-origin: 50% 100%;
+  /* Slow tease off the plank before the flight handoff */
+  animation: px-spine-extract 1.55s cubic-bezier(0.33, 0.1, 0.2, 1) both;
+  will-change: transform, opacity;
+}
 
+.px-spine.pulling.tier-common { box-shadow: 0 0 14px #d4c4a8, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling.tier-uncommon { box-shadow: 0 0 16px #8fbc6b, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling.tier-rare { box-shadow: 0 0 18px #5eb0d8, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling.tier-epic { box-shadow: 0 0 20px #c47a2c, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling.tier-legendary { box-shadow: 0 0 24px #ffe566, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+.px-spine.pulling.tier-miss { box-shadow: 0 0 12px #6b5a4a, inset -2px 0 0 rgba(0, 0, 0, 0.35); }
+
+/* Anticipation → slow pull — flight layer continues to the card */
 @keyframes px-spine-extract {
-  0% { transform: translateY(0) scaleY(1) rotate(0deg); opacity: 1; }
-  18% { transform: translateY(-8%) scaleY(1.02) rotate(-0.5deg); }
-  42% { transform: translateY(-28%) scale(1.04) rotate(0.8deg); }
-  68% { transform: translateY(-52%) scale(1.07) rotate(1.2deg); opacity: 0.75; }
-  88% { transform: translateY(-68%) scale(1.1) rotate(0.3deg); opacity: 0.45; }
-  100% { transform: translateY(-74%) scale(1.12) rotate(0deg); opacity: 0.28; }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  22% {
+    transform: translate3d(0, -10%, 0) scale(1.04, 1.02);
+    opacity: 1;
+  }
+  38% {
+    transform: translate3d(0, -6%, 0) scale(1.02, 1.01);
+    opacity: 1;
+  }
+  72% {
+    transform: translate3d(0, -48%, 0) scale(1.22, 1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -78%, 0) scale(1.4, 1.18);
+    opacity: 0;
+  }
 }
 
 .px-shelf-plank {
@@ -1136,21 +1168,126 @@ body:has(.shelfle-root) main {
   display: grid;
   place-items: center;
   padding: 1rem;
-  perspective: 1000px;
 }
 
 .shelfle-reveal-backdrop {
   position: absolute;
   inset: 0;
   border: none;
-  background: rgba(14, 8, 4, 0.58);
+  background: rgba(14, 8, 4, 0.68);
   cursor: pointer;
-  animation: shelfle-backdrop-in 0.55s cubic-bezier(0.33, 1, 0.68, 1) both;
+  animation: shelfle-backdrop-in 2.2s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
 @keyframes shelfle-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  0% { opacity: 0; }
+  35% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Spine that flies from the back shelf into the card */
+.shelfle-flight-book {
+  --pull-x: 50;
+  --pull-y: 40;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.05rem;
+  height: 7.2rem;
+  margin: -3.6rem 0 0 -0.525rem;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid #1a120c;
+  border-radius: 1px 2px 2px 1px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 35%),
+    linear-gradient(180deg, #6b2b28 0%, #4a1e1c 55%, #3a1816 100%);
+  box-shadow:
+    inset -2px 0 0 rgba(0, 0, 0, 0.35),
+    inset 1px 0 0 rgba(255, 230, 180, 0.12),
+    0 0 18px rgba(245, 196, 0, 0.35);
+  transform-origin: 50% 50%;
+  /* Long drift — linger so rarity feels unknown until the open */
+  animation: shelfle-flight 2.35s cubic-bezier(0.22, 0.61, 0.24, 1) 0.35s both;
+  will-change: transform, opacity;
+}
+
+.shelfle-flight-book.tier-common {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 35%),
+    linear-gradient(180deg, #8a6a48, #5c4028);
+  box-shadow: 0 0 16px #d4c4a8;
+}
+.shelfle-flight-book.tier-uncommon {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 35%),
+    linear-gradient(180deg, #4a6b38, #2f3d2e);
+  box-shadow: 0 0 18px #8fbc6b;
+}
+.shelfle-flight-book.tier-rare {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 35%),
+    linear-gradient(180deg, #2f4a5c, #243447);
+  box-shadow: 0 0 18px #5eb0d8;
+}
+.shelfle-flight-book.tier-epic {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 35%),
+    linear-gradient(180deg, #8f3d2a, #5c3d24);
+  box-shadow: 0 0 20px #c47a2c;
+}
+.shelfle-flight-book.tier-legendary {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 35%),
+    linear-gradient(180deg, #c9a227, #8a6a20);
+  box-shadow: 0 0 24px #ffe566;
+}
+.shelfle-flight-book.tier-miss {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 35%),
+    linear-gradient(180deg, #5a4a3a, #3a2e24);
+  box-shadow: 0 0 12px #6b5a4a;
+}
+
+@keyframes shelfle-flight {
+  0% {
+    opacity: 1;
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 1vw),
+        calc((var(--pull-y) - 50) * 1vh),
+        0
+      )
+      scale(0.88);
+  }
+  28% {
+    opacity: 1;
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 0.72vw),
+        calc((var(--pull-y) - 50) * 0.62vh - 1.2vh),
+        0
+      )
+      scale(1.12);
+  }
+  62% {
+    opacity: 1;
+    transform:
+      translate3d(
+        calc((var(--pull-x) - 50) * 0.18vw),
+        calc((var(--pull-y) - 50) * 0.12vh - 3.5vh),
+        0
+      )
+      scale(1.55);
+  }
+  82% {
+    opacity: 0.85;
+    transform: translate3d(0, -1vh, 0) scale(1.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(2.15);
+  }
 }
 
 .shelfle-pull-book {
@@ -1159,47 +1296,45 @@ body:has(.shelfle-root) main {
   position: relative;
   z-index: 2;
   width: min(100%, 18rem);
-  transform-style: preserve-3d;
-  animation: shelfle-book-emerge 2.05s cubic-bezier(0.22, 1, 0.28, 1) both;
+  transform-origin: 50% 50%;
+  /* Slow open after the flight arrives — the “what is it?” beat */
+  animation: shelfle-book-emerge 2.45s cubic-bezier(0.2, 0.7, 0.2, 1) 1.65s both;
+  will-change: transform, opacity;
+}
+
+.shelfle-pull-cover,
+.shelfle-reveal-ok {
+  animation: shelfle-pull-content-in 0.7s cubic-bezier(0.33, 1, 0.68, 1) 2.85s both;
+}
+
+@keyframes shelfle-pull-content-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes shelfle-book-emerge {
   0% {
-    opacity: 0.12;
-    transform:
-      translate3d(
-        calc((var(--pull-x) - 50) * 1vw),
-        calc((var(--pull-y) - 42) * 1vh),
-        -260px
-      )
-      rotateY(-78deg) rotateX(14deg) scale(0.18);
-    filter: brightness(0.55);
+    opacity: 0;
+    transform: scaleX(0.07) scaleY(0.82);
   }
-  22% {
-    opacity: 0.85;
-    transform:
-      translate3d(calc((var(--pull-x) - 50) * 0.55vw), calc((var(--pull-y) - 42) * 0.35vh), -140px)
-      rotateY(-48deg) rotateX(9deg) scale(0.42);
-    filter: brightness(0.82);
+  18% {
+    opacity: 1;
+    transform: scaleX(0.1) scaleY(0.9);
   }
   48% {
     opacity: 1;
-    transform:
-      translate3d(calc((var(--pull-x) - 50) * 0.18vw), -2vh, -36px)
-      rotateY(-16deg) rotateX(4deg) scale(0.82);
-    filter: brightness(1.04);
+    transform: scaleX(0.38) scaleY(0.98);
   }
   72% {
-    transform: translate3d(0, -14px, 20px) rotateY(6deg) rotateX(0) scale(1.04);
-    filter: brightness(1.02);
+    opacity: 1;
+    transform: scaleX(0.88) scaleY(1.02);
   }
   88% {
-    transform: translate3d(0, -4px, 6px) rotateY(2deg) scale(1.01);
+    transform: scaleX(1.02) scaleY(1.01);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotateY(0) rotateX(0) scale(1);
-    filter: none;
+    transform: scaleX(1) scaleY(1);
   }
 }
 
@@ -1208,8 +1343,8 @@ body:has(.shelfle-root) main {
   inset: -22%;
   border-radius: 50%;
   filter: blur(22px);
-  opacity: 0.8;
-  animation: shelfle-glow 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+  opacity: 0;
+  animation: shelfle-glow 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) 2.7s infinite alternate;
   pointer-events: none;
 }
 
@@ -1647,6 +1782,7 @@ body:has(.shelfle-root) main {
 @media (prefers-reduced-motion: reduce) {
   .px-shelf-world,
   .shelfle-pull-book,
+  .shelfle-flight-book,
   .px-spine.pulling,
   .shelfle-title span,
   .px-shelf-lamp,
@@ -1654,7 +1790,8 @@ body:has(.shelfle-root) main {
   .shelfle-ladder-climber,
   .shelfle-ladder-climber .climber-arm,
   .shelfle-ladder-climber .climber-leg,
-  .shelfle-reveal-backdrop {
+  .shelfle-reveal-backdrop,
+  .shelfle-stage.is-climbing::after {
     animation: none !important;
     transition: none !important;
   }
