@@ -9,8 +9,13 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
+### Shelfle end screen + “could’ve said”
+- Answer shelf now uses locked day banks (not the thin static prompt list)
+- Post-game: cleaner score/percentile header, your climbs recap, collapsed answer shelf with “you said” + rarity points
+- Highlights your title in the per-prompt lists
+
 ### Shelfle shelf→flight→card pull
-- Slow suspense pull: shelf tease → long flight → delayed card open → title/points reveal
+- Slow continuous shelf tease, then quicker single-ease flight + card open (no mid keyframe “intervals”)
 - Dropped mid-animation filters / 3D rotates (main stutter source); climb flash is an overlay
 - Climb pulse waits until the open finishes so motions don’t fight
 

@@ -19,12 +19,15 @@ import {
 import {
   MAX_ANSWER_POINTS,
   PERFECT_SCORE,
+  TIER_POINTS,
   bellCurveFromScores,
   climbIntensity,
   metersForTier,
   scorePercentile,
+  tierLabel,
   type CatalogTierGroup,
   type DailyPrompt,
+  type RarityTier,
 } from "@/lib/daily-game";
 import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
@@ -149,7 +152,7 @@ export function DailyGame({
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [showCatalog, setShowCatalog] = useState(initialFinished);
+  const [showCatalog, setShowCatalog] = useState(false);
   const [catalogTab, setCatalogTab] = useState(0);
   const [catalogsState, setCatalogsState] = useState<Catalog[]>(catalogs);
   const [catalogsLoading, setCatalogsLoading] = useState(false);
@@ -223,7 +226,7 @@ export function DailyGame({
       if (state.totalScore) setScore(state.totalScore);
       if (state.finished) {
         setFinished(true);
-        setShowCatalog(true);
+        setShowCatalog(false);
         setPhase("play");
         setStreak(updateStreak(date, true));
         loadDailyPlay(key, { includeLeaderboard: true }).then((full) => {
@@ -351,15 +354,15 @@ export function DailyGame({
           pullIndex: pull.index,
         });
         if (matched) {
-          // Climb after the slow shelf→flight→open payoff
+          // Climb once the shelf tease + quick open have finished
           window.setTimeout(() => {
             setClimbTier(tier);
             setClimbPulse(climbIntensity(tier));
             window.setTimeout(() => {
               setClimbPulse(0);
               setClimbTier(null);
-            }, 1400 + climbIntensity(tier) * 550);
-          }, 3000);
+            }, 1200 + climbIntensity(tier) * 500);
+          }, 1750);
         }
         setDraft("");
         setError(null);
@@ -441,9 +444,25 @@ export function DailyGame({
     setTimerKey((k) => k + 1);
     if (wasLast || finished) {
       setFinished(true);
-      setShowCatalog(true);
+      setShowCatalog(false);
       setStreak(updateStreak(date, true));
     }
+  }
+
+  function answerForPrompt(promptIndex: number) {
+    return answers.find((a) => a.promptIndex === promptIndex) || null;
+  }
+
+  function titleLooksLikeYours(title: string, yours: string | undefined) {
+    if (!yours) return false;
+    const a = title.trim().toLowerCase();
+    const b = yours.trim().toLowerCase();
+    return Boolean(a && b && a === b);
+  }
+
+  function rarityLabel(tier: string) {
+    if (tier === "miss") return tierLabel("miss");
+    return tierLabel((tier as RarityTier) || "common");
   }
 
   const timerPct = (secondsLeft / ROUND_SECONDS) * 100;
@@ -725,12 +744,19 @@ export function DailyGame({
           {finished && !reveal ? (
             <div className="shelfle-end-wrap">
               <section className="shelfle-results" aria-label="Today’s results">
-                <p className="shelfle-results-watermark" aria-hidden>
-                  SHELFLE
+                <p className="shelfle-results-kicker">
+                  Shelf #{shelfNumber} · {date}
                 </p>
                 <header className="shelfle-results-hero">
-                  <p className="shelfle-results-score">{fieldStats.yours}</p>
-                  <p className="shelfle-results-meters">{height}m</p>
+                  <div>
+                    <p className="shelfle-results-score">{fieldStats.yours}</p>
+                    <p className="shelfle-results-meters">{height}m climbed</p>
+                  </div>
+                  <p className="shelfle-results-pct">
+                    Better than{" "}
+                    <strong>{fieldStats.pct.beatPct}%</strong>
+                    <span> of today’s players</span>
+                  </p>
                 </header>
 
                 <div
@@ -759,82 +785,176 @@ export function DailyGame({
                       y2={fieldStats.curve.vbH - fieldStats.curve.padBot}
                     />
                   </svg>
-                  <div className="shelfle-curve-axis">
-                    {[0, 100, 200, 300, 400, 500, 600, 700].map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
+                  <div className="shelfle-curve-meta">
+                    <div className="shelfle-curve-axis">
+                      {[0, 100, 200, 300, 400, 500, 600, 700].map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </div>
+                    <span
+                      className="shelfle-curve-you-label"
+                      style={{
+                        left: `${(fieldStats.youX / PERFECT_SCORE) * 100}%`,
+                      }}
+                    >
+                      YOU
+                    </span>
                   </div>
-                  <span
-                    className="shelfle-curve-you-label"
-                    style={{
-                      left: `${(fieldStats.youX / PERFECT_SCORE) * 100}%`,
-                    }}
-                  >
-                    YOU
-                  </span>
-                  <p className="shelfle-curve-caption">
-                    7 prompts · 25 seconds each · rarer answers climb higher
-                  </p>
                 </div>
 
-                <p className="shelfle-results-pct">
-                  BETTER THAN {fieldStats.pct.beatPct}% OF TODAY’S PLAYERS
-                </p>
+                <div className="shelfle-recap-block">
+                  <h3 className="shelfle-end-heading">Your climbs</h3>
+                  <ol className="shelfle-recap">
+                    {prompts.map((p) => {
+                      const yours = answerForPrompt(p.index);
+                      return (
+                        <li
+                          key={p.id}
+                          className={
+                            yours
+                              ? `tier-${yours.tier}`
+                              : "tier-miss"
+                          }
+                        >
+                          <span className="shelfle-recap-q">Q{p.index + 1}</span>
+                          <div className="shelfle-recap-body">
+                            <em>{yours?.answerRaw || "—"}</em>
+                            <span className="shelfle-recap-meta">
+                              {yours
+                                ? `${rarityLabel(yours.tier)} · +${yours.points}`
+                                : "missed"}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
 
                 <button
                   type="button"
                   className="shelfle-begin shelfle-results-catalog-btn"
                   onClick={() => setShowCatalog((v) => !v)}
                 >
-                  {showCatalog ? "Hide answers" : "What you could’ve said"}
+                  {showCatalog ? "Hide answer shelf" : "What you could’ve said"}
                 </button>
               </section>
 
               {showCatalog ? (
                 <div className="shelfle-catalog">
+                  <header className="shelfle-catalog-head">
+                    <h3>Answer shelf</h3>
+                    <p>Titles that counted today, by rarity.</p>
+                  </header>
                   {catalogsLoading && !catalogsState.length ? (
                     <p className="shelfle-catalog-loading">Loading shelves…</p>
                   ) : null}
-                  <div className="shelfle-catalog-tabs">
-                    {catalogsState.map((c, i) => (
-                      <button
-                        key={c.promptIndex}
-                        type="button"
-                        className={catalogTab === i ? "on" : undefined}
-                        onClick={() => setCatalogTab(i)}
-                      >
-                        Q{i + 1}
-                      </button>
-                    ))}
+                  <div className="shelfle-catalog-tabs" role="tablist">
+                    {(catalogsState.length
+                      ? catalogsState
+                      : prompts.map((p) => ({
+                          promptIndex: p.index,
+                          text: p.text,
+                          groups: [] as CatalogTierGroup[],
+                        }))
+                    ).map((c, i) => {
+                      const yours = answerForPrompt(c.promptIndex);
+                      return (
+                        <button
+                          key={c.promptIndex}
+                          type="button"
+                          role="tab"
+                          aria-selected={catalogTab === i}
+                          className={catalogTab === i ? "on" : undefined}
+                          onClick={() => setCatalogTab(i)}
+                        >
+                          <span>Q{i + 1}</span>
+                          {yours ? (
+                            <small>+{yours.points}</small>
+                          ) : null}
+                        </button>
+                      );
+                    })}
                   </div>
                   {catalogsState[catalogTab] ? (
                     <div className="shelfle-catalog-panel">
                       <p className="shelfle-catalog-q">
                         {catalogsState[catalogTab].text}
                       </p>
-                      {catalogsState[catalogTab].groups.map((g) => (
-                        <div
-                          key={g.tier}
-                          className={`shelfle-catalog-tier tier-${g.tier}`}
-                        >
-                          <h4>{g.label}</h4>
-                          <ul>
-                            {g.titles.map((t) => (
-                              <li key={t}>{t}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
+                      {(() => {
+                        const yours = answerForPrompt(
+                          catalogsState[catalogTab].promptIndex
+                        );
+                        return (
+                          <p
+                            className={`shelfle-catalog-yours${
+                              yours && yours.tier !== "miss" ? " hit" : " miss"
+                            }`}
+                          >
+                            <span>You said</span>
+                            <strong>{yours?.answerRaw || "—"}</strong>
+                            <em>
+                              {yours
+                                ? `${rarityLabel(yours.tier)} · +${yours.points}`
+                                : "no pull"}
+                            </em>
+                          </p>
+                        );
+                      })()}
+                      {catalogsState[catalogTab].groups.length ? (
+                        catalogsState[catalogTab].groups.map((g) => {
+                          const yours = answerForPrompt(
+                            catalogsState[catalogTab].promptIndex
+                          );
+                          return (
+                            <div
+                              key={g.tier}
+                              className={`shelfle-catalog-tier tier-${g.tier}`}
+                            >
+                              <h4>
+                                <span>{g.label}</span>
+                                <span className="shelfle-catalog-pts">
+                                  +{g.points ?? TIER_POINTS[g.tier]}
+                                </span>
+                                <span className="shelfle-catalog-count">
+                                  {g.titles.length}
+                                </span>
+                              </h4>
+                              <ul>
+                                {g.titles.map((t) => (
+                                  <li
+                                    key={t}
+                                    className={
+                                      titleLooksLikeYours(t, yours?.answerRaw)
+                                        ? "yours"
+                                        : undefined
+                                    }
+                                  >
+                                    {t}
+                                    {titleLooksLikeYours(t, yours?.answerRaw)
+                                      ? " · you"
+                                      : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          );
+                        })
+                      ) : !catalogsLoading ? (
+                        <p className="shelfle-catalog-empty">
+                          No locked answers for this prompt yet.
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
               ) : null}
 
               <aside className="shelfle-board">
-                <h3>Leaderboard</h3>
+                <h3>Today’s shelf</h3>
                 {board.length ? (
                   <ol>
-                    {board.slice(0, 8).map((row, i) => (
+                    {board.slice(0, 10).map((row, i) => (
                       <li
                         key={row.playerKey}
                         className={

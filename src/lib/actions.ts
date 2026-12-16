@@ -1046,7 +1046,7 @@ export async function loadShelfleCatalogs() {
     "@/lib/daily-game"
   );
   const day = await ensureShelfleDay(todayUtcDate());
-  return catalogsForDate(day.date, day.promptIds);
+  return catalogsForDate(day.date, day.promptIds, day.answerBanksJson);
 }
 
 export async function submitDailyAnswer(formData: FormData): Promise<{

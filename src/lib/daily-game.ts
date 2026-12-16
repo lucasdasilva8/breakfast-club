@@ -296,6 +296,7 @@ export function tierLabel(tier: RarityTier | "miss"): string {
 export type CatalogTierGroup = {
   tier: RarityTier;
   label: string;
+  points: number;
   titles: string[];
 };
 
@@ -308,20 +309,32 @@ export function catalogForPrompt(def: ShelflePromptDef): CatalogTierGroup[] {
     "common",
   ];
   return order
-    .map((tier) => ({
-      tier,
-      label: tierLabel(tier),
-      titles: def.answers
-        .filter((a) => a.tier === tier)
-        .map((a) => a.title)
-        .sort((a, b) => a.localeCompare(b)),
-    }))
+    .map((tier) => {
+      const seen = new Set<string>();
+      const titles: string[] = [];
+      for (const a of def.answers) {
+        if (a.tier !== tier) continue;
+        const key = normalizeAnswer(a.title);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        titles.push(a.title);
+      }
+      titles.sort((a, b) => a.localeCompare(b));
+      return {
+        tier,
+        label: tierLabel(tier),
+        points: TIER_POINTS[tier],
+        titles,
+      };
+    })
     .filter((g) => g.titles.length > 0);
 }
 
+/** Prefer locked day banks so “what you could’ve said” matches what was playable. */
 export function catalogsForDate(
   date: string,
-  lockedIds?: string[]
+  lockedIds?: string[],
+  answerBanksJson?: string | null
 ): {
   promptIndex: number;
   text: string;
@@ -331,11 +344,13 @@ export function catalogsForDate(
     ? promptsFromIds(lockedIds)
     : promptsForDate(date);
   return prompts.map((p) => {
-    const def = PROMPT_BANK.find((x) => x.id === p.id)!;
+    const def =
+      promptDefForDaily(date, p.index, lockedIds, answerBanksJson) ||
+      PROMPT_BANK.find((x) => x.id === p.id);
     return {
       promptIndex: p.index,
-      text: p.text,
-      groups: catalogForPrompt(def),
+      text: def?.text || p.text,
+      groups: def ? catalogForPrompt(def) : [],
     };
   });
 }
