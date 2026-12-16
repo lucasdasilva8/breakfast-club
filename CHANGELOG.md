@@ -9,6 +9,10 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
+### Shelfle smoother pull + fixed ladder climb
+- Book emerge / spine pull slowed with more keyframes (less choppy)
+- Climber now rises via `bottom %` on the ladder (translateY % never left the character box)
+
 ### Shelfle locked day banks (Krillion-style, light compute) — `437d3e4`
 - Each day snapshots curated answers onto `ShelfleDay.answerBanks` for fast matching
 - Play: bank/fuzzy first; OL only on miss (timeout); LLM opt-in via `SHELFLE_LLM_ON_SUBMIT=1`

@@ -483,11 +483,10 @@ export function DailyGame({
         })}
         <div
           className="shelfle-ladder-climber"
-          style={
-            {
-              ["--climber-rise" as string]: climbPct * 0.78,
-            } as CSSProperties
-          }
+          style={{
+            // % of ladder height (parent) — not translateY%, which is relative to the character
+            bottom: `${5 + climbPct * 0.82}%`,
+          }}
         >
           <span className="climber-book" />
           <span className="climber-head" />
