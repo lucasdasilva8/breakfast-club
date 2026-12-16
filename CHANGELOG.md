@@ -9,7 +9,7 @@ To **backtrack** a change: find the commit under an entry, then
 
 ## 2026-12-15
 
-### Shelfle smoother pull + fixed ladder climb
+### Shelfle smoother pull + fixed ladder climb — `008b8a7`
 - Book emerge / spine pull slowed with more keyframes (less choppy)
 - Climber now rises via `bottom %` on the ladder (translateY % never left the character box)
 
