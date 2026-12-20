@@ -990,7 +990,7 @@ export async function loadDailyPlay(
     totalScore: number;
     playerKey: string;
   }[];
-  /** UTC date the server used — client should reload if this ≠ props.date */
+  /** Shelfle calendar date the server used — client should reload if this ≠ props.date */
   date: string;
 }> {
   const empty = {
@@ -1013,10 +1013,10 @@ export async function loadDailyPlay(
   if (!PLAYER_KEY_RE.test(playerKey)) {
     return empty;
   }
-  const { getDailyScores, getPlayState, todayUtcDate } = await import(
+  const { getDailyScores, getPlayState, todayShelfleDate } = await import(
     "@/lib/daily-game"
   );
-  const date = todayUtcDate();
+  const date = todayShelfleDate();
   const wantBoard = Boolean(opts?.includeLeaderboard);
   const [play, leaderboard] = await Promise.all([
     getPlayState(date, playerKey),
@@ -1042,10 +1042,10 @@ export async function loadDailyPlay(
 
 /** Lazy “what you could’ve said” catalogs — kept off the first /daily paint. */
 export async function loadShelfleCatalogs() {
-  const { catalogsForDate, ensureShelfleDay, todayUtcDate } = await import(
+  const { catalogsForDate, ensureShelfleDay, todayShelfleDate } = await import(
     "@/lib/daily-game"
   );
-  const day = await ensureShelfleDay(todayUtcDate());
+  const day = await ensureShelfleDay(todayShelfleDate());
   return catalogsForDate(day.date, day.promptIds, day.answerBanksJson);
 }
 
@@ -1104,11 +1104,11 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     normalizeAnswer,
     promptDefForDaily,
     scoreMatched,
-    todayUtcDate,
+    todayShelfleDate,
     tierLabel,
   } = await import("@/lib/daily-game");
   const { validateShelfleAnswer } = await import("@/lib/shelfle");
-  const date = todayUtcDate();
+  const date = todayShelfleDate();
   const day = await ensureShelfleDay(date);
   const prompts = day.prompts;
   if (!prompts[promptIndex]) {

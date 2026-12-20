@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { todayShelfleDate } from "@/lib/shelfle-calendar";
 import {
   SHELFLE_PROMPTS,
   type BankAnswer,
@@ -61,9 +62,12 @@ function hashDate(date: string): number {
   return h >>> 0;
 }
 
+/** Current Shelfle calendar day (America/New_York, rolls at 12:00 AM ET). */
 export function todayUtcDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayShelfleDate();
 }
+
+export { todayShelfleDate } from "@/lib/shelfle-calendar";
 
 export function shelfNumberForDate(date: string): number {
   const start = Date.UTC(2026, 11, 14);
@@ -84,7 +88,7 @@ function shiftUtcDate(date: string, deltaDays: number): string {
 
 /**
  * Deterministic 7 prompt ids for a calendar day (same for everyone).
- * Avoids prompts used on the previous 2 UTC days so consecutive shelves feel fresh
+ * Avoids prompts used on the previous 2 Shelfle days so consecutive shelves feel fresh
  * (24-prompt bank otherwise repeats heavily day-to-day).
  */
 export function pickPromptIdsForDate(date: string): string[] {
@@ -235,7 +239,7 @@ function promptOverlap(a: string[], b: string[]): number {
 }
 
 export async function ensureShelfleDay(
-  date = todayUtcDate(),
+  date = todayShelfleDate(),
   opts?: { enrich?: boolean }
 ) {
   const enrich = Boolean(opts?.enrich);
@@ -306,7 +310,7 @@ export async function ensureShelfleDay(
   }
 }
 
-export async function getShelfleDay(date = todayUtcDate()) {
+export async function getShelfleDay(date = todayShelfleDate()) {
   return ensureShelfleDay(date);
 }
 

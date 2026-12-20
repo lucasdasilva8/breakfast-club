@@ -5,7 +5,7 @@ import {
   PERFECT_SCORE,
   TIER_POINTS,
   ensureShelfleDay,
-  todayUtcDate,
+  todayShelfleDate,
 } from "@/lib/daily-game";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /** Public: today’s locked Shelfle (same 7 prompts for everyone). */
 export async function GET() {
   try {
-    const day = await ensureShelfleDay(todayUtcDate());
+    const day = await ensureShelfleDay(todayShelfleDate());
     return NextResponse.json({
       ok: true,
       date: day.date,

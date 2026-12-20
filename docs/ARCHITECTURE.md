@@ -103,6 +103,6 @@ Browse reads **Postgres**, not live OL.
 
 ## Shelfle day automation
 
-1. **Lazy lock:** first request to `/daily` or submit calls `ensureShelfleDay(UTC date)` and stores 7 prompt IDs in `ShelfleDay`.
-2. **Client rollover:** `/daily` checks UTC date every 30s + on tab focus; if the calendar day changed, full reload to `/daily`.
-3. **Optional cron:** schedule `GET/POST https://YOUR_APP/api/shelfle/ensure` at `0 5 * * *` UTC with header `x-shelfle-secret: $SHELFLE_CRON_SECRET` (e.g. cron-job.org) so the day is locked before the first player.
+1. **Lazy lock:** first request to `/daily` or submit calls `ensureShelfleDay` for the America/New_York calendar date (rolls at 12:00 AM ET) and stores 7 prompt IDs in `ShelfleDay`.
+2. **Client rollover:** `/daily` reloads when the ET day changes (timer aimed at midnight ET, plus a 15s backup check and tab focus).
+3. **Optional cron:** schedule `GET/POST https://YOUR_APP/api/shelfle/ensure` at `0 0 * * *` America/New_York (or `0 5 * * *` UTC in winter / `0 4 * * *` UTC in summer) with header `x-shelfle-secret: $SHELFLE_CRON_SECRET` so the day is locked at midnight ET.

@@ -7,6 +7,12 @@ To **backtrack** a change: find the commit under an entry, then
 
 ---
 
+## 2026-12-19
+
+### Shelfle midnight ET rollover
+- Daily questions now change at 12:00 AM America/New_York instead of UTC midnight (7 PM ET)
+- `/daily` reloads on that midnight so a tab left open still gets the new shelf
+
 ## 2026-12-15
 
 ### Shelfle bible cap + daily prompt freshness

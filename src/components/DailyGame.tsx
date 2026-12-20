@@ -29,6 +29,10 @@ import {
   type DailyPrompt,
   type RarityTier,
 } from "@/lib/daily-game";
+import {
+  msUntilNextShelfleMidnight,
+  todayShelfleDate,
+} from "@/lib/shelfle-calendar";
 import { PixelBookshelf, pickPullTarget } from "@/components/PixelBookshelf";
 
 type PriorAnswer = {
@@ -180,23 +184,30 @@ export function DailyGame({
     setFinished(initialFinished);
   }, [date, catalogs, initialBoard, initialAnswers, initialScore, initialFinished]);
 
-  // New UTC day → refresh so prompts / Daily # roll automatically
+  // New Shelfle day at 12:00 AM ET → reload so prompts / Daily # roll
   useEffect(() => {
-    function utcToday() {
-      return new Date().toISOString().slice(0, 10);
-    }
     function maybeRollover() {
-      if (utcToday() !== date) {
+      if (todayShelfleDate() !== date) {
         window.location.assign("/daily");
       }
     }
     maybeRollover();
-    const id = window.setInterval(maybeRollover, 30_000);
+    let timeoutId = 0;
+    const schedule = () => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        maybeRollover();
+        schedule();
+      }, msUntilNextShelfleMidnight() + 400);
+    };
+    schedule();
+    const id = window.setInterval(maybeRollover, 15_000);
     const onVis = () => {
       if (document.visibilityState === "visible") maybeRollover();
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      window.clearTimeout(timeoutId);
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
     };

@@ -3,7 +3,7 @@ import {
   ensureShelfleDay,
   getDailyScores,
   getPlayState,
-  todayUtcDate,
+  todayShelfleDate,
 } from "@/lib/daily-game";
 
 export const metadata = { title: "Shelfle" };
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<{ k?: string }> };
 
 export default async function DailyPage({ searchParams }: Props) {
-  const date = todayUtcDate();
+  const date = todayShelfleDate();
   const { k } = await searchParams;
 
   // Lock day + scores in parallel; catalogs load lazily after finish

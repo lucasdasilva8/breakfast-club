@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureShelfleDay, todayUtcDate } from "@/lib/daily-game";
+import { ensureShelfleDay, todayShelfleDate } from "@/lib/daily-game";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   }
 
   const url = new URL(req.url);
-  const date = url.searchParams.get("date") || todayUtcDate();
+  const date = url.searchParams.get("date") || todayShelfleDate();
   const enrich = url.searchParams.get("enrich") === "1";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ ok: false, error: "Bad date" }, { status: 400 });
