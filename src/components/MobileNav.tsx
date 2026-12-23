@@ -8,6 +8,7 @@ type Props = {
   signedIn: boolean;
   displayName?: string | null;
   signOutAction: () => Promise<void>;
+  pendingRequests?: number;
 };
 
 const LINKS = [
@@ -20,9 +21,23 @@ const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
 ] as const;
 
-export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
+export function MobileNav({
+  signedIn,
+  displayName,
+  signOutAction,
+  pendingRequests = 0,
+}: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const badge = (href: string) =>
+    href === "/friends" && pendingRequests > 0 ? (
+      <span
+        className="nav-badge"
+        aria-label={`${pendingRequests} pending friend requests`}
+      >
+        {pendingRequests}
+      </span>
+    ) : null;
 
   useEffect(() => {
     setOpen(false);
@@ -47,6 +62,7 @@ export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
         {LINKS.map((link) => (
           <Link key={link.href} href={link.href}>
             {link.label}
+            {badge(link.href)}
           </Link>
         ))}
         {signedIn ? (
@@ -90,6 +106,7 @@ export function MobileNav({ signedIn, displayName, signOutAction }: Props) {
           {LINKS.map((link) => (
             <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
               {link.label}
+              {badge(link.href)}
             </Link>
           ))}
           {signedIn ? (

@@ -4,7 +4,11 @@ import {
   genresFromBook,
   type ClubCategory,
 } from "@/lib/genres";
-import { estimateChapterCount, fetchWork } from "@/lib/openlibrary";
+import {
+  estimateChapterCount,
+  fetchPageCount,
+  fetchWork,
+} from "@/lib/openlibrary";
 
 export type CatalogSort =
   | "title"
@@ -92,6 +96,22 @@ export async function ensureBook(workId: string, chapterHint?: number) {
     if (raced) return raced;
     throw error;
   }
+}
+
+/** Look up and remember a book’s page count (0 = Open Library has none). */
+export async function ensurePageCount(book: {
+  id: string;
+  openLibraryWorkId: string;
+  pageCount: number | null;
+}): Promise<number> {
+  if (book.pageCount != null) return book.pageCount;
+  const pages = await fetchPageCount(book.openLibraryWorkId);
+  if (pages == null) return 0;
+  await prisma.book.update({
+    where: { id: book.id },
+    data: { pageCount: pages },
+  });
+  return pages;
 }
 
 export async function browseCatalog(options: {

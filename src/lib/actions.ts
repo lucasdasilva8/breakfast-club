@@ -2,10 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recordActivity } from "@/lib/activity";
 import { auth } from "@/lib/auth";
+import { ensurePageCount } from "@/lib/books";
+import { CLUB_CATEGORIES } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
 import { cleanPublicName, sanitizeUserText } from "@/lib/security";
-import type { BookLogStatus } from "@/lib/types";
+import { BOOK_LOG_STATUSES, type BookLogStatus } from "@/lib/types";
 
 const ID_RE = /^[a-zA-Z0-9_-]{6,128}$/;
 
@@ -79,37 +82,60 @@ export async function upsertBookLog(formData: FormData): Promise<void> {
   const chapterId = formData.get("chapterId")?.toString() || null;
 
   if (!validId(bookId) || !status) return;
-  if (!["WANT_TO_READ", "READING", "FINISHED"].includes(status)) return;
+  if (!BOOK_LOG_STATUSES.some((s) => s.value === status)) return;
   if (chapterId && !validId(chapterId)) return;
 
+  const userId = session.user.id;
+  const key = { userId_bookId: { userId, bookId } };
+  const prev = await prisma.bookLog.findUnique({ where: key });
   const now = new Date();
+  // Status changes only fill blank dates; readers edit dates themselves
+  const startedAt = prev?.startedAt ?? (status === "READING" ? now : null);
+  const finishedAt = prev?.finishedAt ?? (status === "FINISHED" ? now : null);
+
   await prisma.bookLog.upsert({
-    where: {
-      userId_bookId: { userId: session.user.id, bookId },
-    },
+    where: key,
     create: {
-      userId: session.user.id,
+      userId,
       bookId,
       status,
       currentChapterId: status === "READING" ? chapterId : null,
-      startedAt: status === "READING" || status === "FINISHED" ? now : null,
-      finishedAt: status === "FINISHED" ? now : null,
+      startedAt,
+      finishedAt,
     },
     update: {
       status,
       currentChapterId:
-        status === "READING"
-          ? chapterId
-          : status === "FINISHED"
-            ? undefined
-            : null,
-      startedAt: status === "READING" ? now : undefined,
-      finishedAt: status === "FINISHED" ? now : null,
+        status === "WANT_TO_READ" ? null : (chapterId ?? undefined),
+      startedAt,
+      finishedAt,
     },
   });
 
+  if (prev?.status !== status) {
+    await recordActivity({
+      userId,
+      bookId,
+      kind:
+        status === "READING"
+          ? "started"
+          : status === "FINISHED"
+            ? "finished"
+            : status === "DNF"
+              ? "dnf"
+              : "shelved",
+      detail: status === "WANT_TO_READ" ? "Want to read" : "",
+    });
+    if (status === "FINISHED") {
+      const book = await prisma.book.findUnique({ where: { id: bookId } });
+      if (book) await ensurePageCount(book);
+    }
+  }
+
   if (workId) revalidatePath(`/books/${workId}`);
   revalidatePath("/library");
+  revalidatePath("/me");
+  revalidatePath(`/readers/${userId}`);
   revalidatePath("/");
 }
 
@@ -143,7 +169,7 @@ export async function addToWishlist(workId: string): Promise<{
   if (existing?.status === "WANT_TO_READ") {
     return { ok: true, message: "Already on your wishlist." };
   }
-  if (existing?.status === "READING" || existing?.status === "FINISHED") {
+  if (existing) {
     return { ok: true, message: "Already on your shelf." };
   }
 
@@ -153,6 +179,12 @@ export async function addToWishlist(workId: string): Promise<{
       bookId: book.id,
       status: "WANT_TO_READ",
     },
+  });
+  await recordActivity({
+    userId: session.user.id,
+    bookId: book.id,
+    kind: "shelved",
+    detail: "Want to read",
   });
 
   revalidatePath(`/books/${workId}`);
@@ -171,25 +203,27 @@ export async function setCurrentChapter(formData: FormData): Promise<void> {
 
   if (!validId(bookId) || !validId(chapterId)) return;
 
-  const now = new Date();
+  const key = { userId_bookId: { userId: session.user.id, bookId } };
+  const prev = await prisma.bookLog.findUnique({ where: key });
+  const startedAt = prev?.startedAt ?? new Date();
   await prisma.bookLog.upsert({
-    where: {
-      userId_bookId: { userId: session.user.id, bookId },
-    },
+    where: key,
     create: {
       userId: session.user.id,
       bookId,
       status: "READING",
       currentChapterId: chapterId,
-      startedAt: now,
+      startedAt,
     },
     update: {
       status: "READING",
       currentChapterId: chapterId,
-      startedAt: now,
-      finishedAt: null,
+      startedAt,
     },
   });
+  if (prev?.status !== "READING") {
+    await recordActivity({ userId: session.user.id, bookId, kind: "started" });
+  }
 
   await notifyBuddyChapterReached({
     readerId: session.user.id,
@@ -396,6 +430,12 @@ export async function rateBook(
       message: "Rating didn’t save — try again in a moment.",
     };
   }
+  await recordActivity({
+    userId: session.user.id,
+    bookId,
+    kind: "rated",
+    detail: String(stars),
+  });
 
   if (workId) revalidatePath(`/books/${workId}`);
   revalidatePath("/");
@@ -710,24 +750,20 @@ export async function importShelfCsv(formData: FormData): Promise<{
           data: { coverUrl: coverUrlFromId(doc.cover_i, "L") },
         });
       }
+      if (book.pageCount == null && doc.number_of_pages_median) {
+        await prisma.book.update({
+          where: { id: book.id },
+          data: { pageCount: doc.number_of_pages_median },
+        });
+      }
 
-      const now = new Date();
+      // No dates on import: stamping today would inflate this year’s goal
       await prisma.bookLog.upsert({
         where: {
           userId_bookId: { userId, bookId: book.id },
         },
-        create: {
-          userId,
-          bookId: book.id,
-          status: row.shelf,
-          startedAt:
-            row.shelf === "READING" || row.shelf === "FINISHED" ? now : null,
-          finishedAt: row.shelf === "FINISHED" ? now : null,
-        },
-        update: {
-          status: row.shelf,
-          finishedAt: row.shelf === "FINISHED" ? now : null,
-        },
+        create: { userId, bookId: book.id, status: row.shelf },
+        update: { status: row.shelf },
       });
       imported += 1;
       await new Promise((r) => setTimeout(r, 120));
@@ -754,6 +790,12 @@ export async function updateReaderProfile(formData: FormData): Promise<void> {
   const bio = sanitizeUserText(formData.get("bio")?.toString() || "", 160);
   const favoriteWorkId = formData.get("favoriteWorkId")?.toString().trim() || "";
   const clearFavorite = formData.get("clearFavorite")?.toString() === "1";
+  const genre = formData.get("favoriteGenre")?.toString();
+  const favoriteGenre =
+    genre === "" || CLUB_CATEGORIES.some((c) => c === genre) ? genre : undefined;
+  const visibility = formData.get("profileVisibility")?.toString();
+  const profileVisibility =
+    visibility === "public" || visibility === "friends" ? visibility : undefined;
 
   let favoriteBookId: string | null | undefined = undefined;
   if (clearFavorite) {
@@ -779,11 +821,14 @@ export async function updateReaderProfile(formData: FormData): Promise<void> {
     data: {
       bio,
       ...(favoriteBookId !== undefined ? { favoriteBookId } : {}),
+      ...(favoriteGenre !== undefined ? { favoriteGenre } : {}),
+      ...(profileVisibility ? { profileVisibility } : {}),
     },
   });
 
   revalidatePath("/me");
   revalidatePath(`/readers/${session.user.id}`);
+  revalidatePath(`/readers/${session.user.id}/stats`);
   revalidatePath("/friends");
 }
 
@@ -843,10 +888,7 @@ export async function sendFriendRequest(formData: FormData): Promise<void> {
     });
   }
 
-  revalidatePath(`/readers/${toUserId}`);
-  revalidatePath(`/readers/${session.user.id}`);
-  revalidatePath("/friends");
-  revalidatePath("/me");
+  revalidatePath("/", "layout");
 }
 
 export async function respondFriendRequest(formData: FormData): Promise<void> {
@@ -879,10 +921,7 @@ export async function respondFriendRequest(formData: FormData): Promise<void> {
     await prisma.friendship.delete({ where: { id: friendshipId } });
   }
 
-  revalidatePath("/friends");
-  revalidatePath("/me");
-  revalidatePath(`/readers/${row.fromUserId}`);
-  revalidatePath(`/readers/${session.user.id}`);
+  revalidatePath("/", "layout");
 }
 
 /** Cancel an outgoing pending friend request. */
@@ -903,10 +942,26 @@ export async function cancelFriendRequest(formData: FormData): Promise<void> {
   }
 
   await prisma.friendship.delete({ where: { id: friendshipId } });
-  revalidatePath("/friends");
-  revalidatePath("/me");
-  revalidatePath(`/readers/${row.toUserId}`);
-  revalidatePath(`/readers/${session.user.id}`);
+  revalidatePath("/", "layout");
+}
+
+export async function removeFriend(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const friendId = formData.get("friendId")?.toString();
+  if (!validId(friendId)) return;
+
+  await prisma.friendship.deleteMany({
+    where: {
+      status: "ACCEPTED",
+      OR: [
+        { fromUserId: session.user.id, toUserId: friendId },
+        { fromUserId: friendId, toUserId: session.user.id },
+      ],
+    },
+  });
+  revalidatePath("/", "layout");
 }
 
 export async function cheerCurrentRead(formData: FormData): Promise<void> {
@@ -1163,14 +1218,21 @@ export async function submitDailyAnswer(formData: FormData): Promise<{
     });
   }
 
-  const resolved = await validateShelfleAnswer(def, answerRaw);
+  // The "timed out" placeholder must never be looked up as a title
+  const resolved =
+    answerRaw === "timed out"
+      ? null
+      : await validateShelfleAnswer(def, answerRaw);
 
   // Misshelved is not a successful pull — keep the same prompt until time runs out
   if (!resolved && !timedOut) {
+    const { isShortOfTitle } = await import("@/lib/shelfle-coverage");
     return {
       ok: false,
       retry: true,
-      message: "Not on this shelf — try another title.",
+      message: isShortOfTitle(def, answerRaw)
+        ? "Say more of the title."
+        : "Not on this shelf — try another title.",
       promptIndex,
     };
   }

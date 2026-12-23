@@ -6,13 +6,21 @@ import { ChapterEditor } from "@/components/ChapterEditor";
 import { GenreTags } from "@/components/GenreTags";
 import { LogBookButtons } from "@/components/LogBookButtons";
 import { RatingForm } from "@/components/RatingForm";
+import { ReadingTracker } from "@/components/ReadingTracker";
+import { ShelfPicker } from "@/components/ShelfPicker";
 import { SuggestBookForm } from "@/components/SuggestBookForm";
-import { ensureBook, getBookRatingSummary } from "@/lib/books";
+import {
+  ensureBook,
+  ensurePageCount,
+  getBookRatingSummary,
+} from "@/lib/books";
 import { formatBlurb } from "@/lib/blurbs";
 import { genresFromBook } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
+import { toDateInput } from "@/lib/reading-dates";
 import { getSessionSafe } from "@/lib/session";
 import { isChapterLocked, readerChapterIndex } from "@/lib/spoilers";
+import { setFavoriteBook } from "@/lib/tracking-actions";
 import type { BookLogStatus } from "@/lib/types";
 
 type Props = {
@@ -57,6 +65,25 @@ export default async function BookPage({ params, searchParams }: Props) {
         : Promise.resolve(null),
       prisma.bookSuggestion.count({ where: { bookId: book.id } }),
     ]);
+
+  const userId = session?.user?.id;
+  const [shelves, me] = userId
+    ? await Promise.all([
+        prisma.shelf.findMany({
+          where: { userId },
+          orderBy: { name: "asc" },
+          include: { items: { where: { bookId: book.id } } },
+        }),
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { favoriteBookId: true },
+        }),
+      ])
+    : [[], null];
+  const needsPages =
+    log && (log.status === "READING" || log.status === "DNF") && !log.totalPages;
+  const pageCount = needsPages ? await ensurePageCount(book) : book.pageCount;
+  const isFavorite = me?.favoriteBookId === book.id;
 
   const countMap = new Map(
     commentCounts.map((c) => [c.chapterId, c._count._all])
@@ -108,6 +135,41 @@ export default async function BookPage({ params, searchParams }: Props) {
             currentStatus={(log?.status as BookLogStatus) || null}
             signedIn={Boolean(session?.user)}
           />
+          {userId ? (
+            isFavorite ? (
+              <p className="form-note">★ Your favorite book</p>
+            ) : (
+              <form action={setFavoriteBook}>
+                <input type="hidden" name="bookId" value={book.id} />
+                <button type="submit" className="favorite-btn">
+                  ☆ Set as favorite
+                </button>
+              </form>
+            )
+          ) : null}
+          {log ? (
+            <ReadingTracker
+              bookId={book.id}
+              workId={workId}
+              status={log.status}
+              startedAt={toDateInput(log.startedAt)}
+              finishedAt={toDateInput(log.finishedAt)}
+              currentPage={log.currentPage}
+              totalPages={log.totalPages ?? (pageCount || null)}
+              today={toDateInput(new Date())}
+            />
+          ) : null}
+          {userId ? (
+            <ShelfPicker
+              bookId={book.id}
+              workId={workId}
+              shelves={shelves.map((s) => ({
+                id: s.id,
+                name: s.name,
+                has: s.items.length > 0,
+              }))}
+            />
+          ) : null}
           {log?.currentChapterId ? (
             <p className="muted-note">
               <Link

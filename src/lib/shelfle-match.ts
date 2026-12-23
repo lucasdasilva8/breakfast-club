@@ -1,5 +1,6 @@
 import type { BankAnswer, ShelflePromptDef } from "@/lib/shelfle-bank";
 import { bibleMatchAllowed, isBareBibleAnswer } from "@/lib/shelfle-bible";
+import { coversEntry, fragmentShare } from "@/lib/shelfle-coverage";
 
 /** Single trailing words that must not contain-match a longer title alone. */
 const GENERIC_TRAILERS = new Set([
@@ -133,16 +134,6 @@ export function candidatesFor(entry: BankAnswer): string[] {
     for (const v of variants) {
       if (v.length >= 2) out.add(v);
     }
-
-    // Series-friendly: first 2–4 content words (skip weak leftovers like "line bible")
-    const parts = keyForm(n0).split(" ").filter(Boolean);
-    if (parts.length >= 2) {
-      const head2 = parts.slice(0, 2).join(" ");
-      if (!(parts.length === 2 && GENERIC_TRAILERS.has(parts[1]!))) {
-        out.add(head2);
-      }
-      if (parts.length >= 3) out.add(parts.slice(0, 3).join(" "));
-    }
   }
 
   return [...out].filter((c) => c.length >= 2);
@@ -169,6 +160,8 @@ export function matchBankAnswer(
   const scored: Scored[] = [];
 
   for (const entry of def.answers) {
+    // Player has to say enough of the title before any scoring counts
+    if (!coversEntry(raw, entry)) continue;
     const cands = candidatesFor(entry);
     let bestLocal = 0;
     let bestLen = 0;
@@ -251,6 +244,15 @@ export function matchBankAnswer(
             bestLen = cand.length;
           }
         }
+      }
+    }
+
+    // Valid fragment (“jane” → Jane Eyre) that the string scorers missed
+    if (bestLocal === 0) {
+      const share = fragmentShare(raw, entry.title);
+      if (share > 0) {
+        bestLocal = 46 + share * 8;
+        bestLen = entry.title.length;
       }
     }
 

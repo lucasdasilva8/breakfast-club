@@ -168,7 +168,7 @@ export const MEGA_ANSWERS: Record<string, BankAnswer[]> = {
   ],
   unreliable: [
     { title: "Gone Girl", aliases: ["gone girl", "amy dunne"], tier: "common" },
-    { title: "The Catcher in the Rye", aliases: ["holden caulfield", "catcher"], tier: "common" },
+    { title: "The Catcher in the Rye", aliases: ["holden caulfield"], tier: "common" },
     { title: "Fight Club", aliases: ["fight club"], tier: "uncommon" },
     { title: "American Psycho", aliases: ["patrick bateman"], tier: "uncommon" },
     { title: "The Girl on the Train", aliases: ["girl on the train"], tier: "uncommon" },
@@ -202,7 +202,7 @@ export const MEGA_ANSWERS: Record<string, BankAnswer[]> = {
     { title: "The House of Mirth", aliases: ["house of mirth"], tier: "legendary" },
   ],
   cities: [
-    { title: "The Catcher in the Rye", aliases: ["catcher", "holden"], tier: "common" },
+    { title: "The Catcher in the Rye", aliases: ["holden"], tier: "common" },
     { title: "The Great Gatsby", aliases: ["gatsby", "west egg"], tier: "common" },
     { title: "A Tree Grows in Brooklyn", aliases: ["tree grows in brooklyn"], tier: "uncommon" },
     { title: "The Goldfinch", aliases: ["goldfinch tartt"], tier: "uncommon" },

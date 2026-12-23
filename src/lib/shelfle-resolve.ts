@@ -3,6 +3,7 @@ import {
   bibleMatchAllowed,
   isBareBibleAnswer,
 } from "@/lib/shelfle-bible";
+import { coversEntry, isShortOfTitle } from "@/lib/shelfle-coverage";
 import {
   candidatesFor,
   keyForm,
@@ -397,23 +398,15 @@ export function nearestBankAnswer(
   let best: { entry: BankAnswer; score: number } | null = null;
 
   for (const entry of def.answers) {
+    if (!coversEntry(raw, entry)) continue;
     for (const cand of candidatesFor(entry)) {
       const ck = keyForm(cand);
-      const scores = [
+      const score = Math.max(
         editScore(cleaned, cand),
         editScore(key, ck),
         editScore(compact, cand.replace(/\s+/g, "")),
-        titleSimilarity(cleaned, cand) * 100,
-      ];
-
-      // Prefix / starts-with boost (e.g. "catcher in the" → Catcher in the Rye)
-      if (ck.length >= 5 && key.length >= 4) {
-        if (ck.startsWith(key) || key.startsWith(ck.slice(0, Math.min(ck.length, key.length)))) {
-          scores.push(70 + Math.min(key.length, 20));
-        }
-      }
-
-      const score = Math.max(...scores);
+        titleSimilarity(cleaned, cand) * 100
+      );
       if (score > 0 && (!best || score > best.score)) {
         best = { entry, score };
       }
@@ -496,6 +489,9 @@ export async function resolveShelfleAnswer(
     };
   }
 
+  // Only part of a banked title: ask for more rather than guessing elsewhere
+  if (!near && isShortOfTitle(def, typed)) return null;
+
   if (!allowOl) {
     if (
       near &&
@@ -515,7 +511,9 @@ export async function resolveShelfleAnswer(
 
   // 3) Open Library — short timeout; only when bank miss
   try {
-    const docs = await searchBooksRich(typed, 8);
+    const docs = (await searchBooksRich(typed, 8)).filter((d) =>
+      coversEntry(typed, { title: d.title || "" })
+    );
     const fitted = docs.filter((d) => fitsPrompt(def.id, d));
     const pool = fitted.length ? fitted : docs;
 

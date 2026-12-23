@@ -40,7 +40,7 @@ export const SHELFLE_PROMPTS: ShelflePromptDef[] = [
       { title: "Fun Home", aliases: ["funhome"], tier: "rare" },
       { title: "Persepolis", tier: "rare" },
       { title: "The Color Purple", aliases: ["color purple"], tier: "rare" },
-      { title: "I Know Why the Caged Bird Sings", aliases: ["caged bird sings"], tier: "epic" },
+      { title: "I Know Why the Caged Bird Sings", aliases: ["caged bird sings", "caged bird"], tier: "epic" },
       { title: "Lolita", tier: "epic" },
       { title: "Ulysses", aliases: ["ulysses joyce"], tier: "epic" },
       { title: "Lady Chatterley's Lover", aliases: ["lady chatterley", "lady chatterleys lover"], tier: "epic" },

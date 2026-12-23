@@ -3,12 +3,14 @@ import { prisma } from "@/lib/prisma";
 
 export type FriendStatus = "none" | "pending_out" | "pending_in" | "friends" | "self";
 
-export async function getFriendshipStatus(
+export async function getFriendship(
   viewerId: string | null | undefined,
   profileUserId: string
-): Promise<FriendStatus> {
-  if (!viewerId) return "none";
-  if (viewerId === profileUserId) return "self";
+): Promise<{ status: FriendStatus; friendshipId: string | null }> {
+  if (!viewerId) return { status: "none", friendshipId: null };
+  if (viewerId === profileUserId) {
+    return { status: "self", friendshipId: null };
+  }
 
   const row = await prisma.friendship.findFirst({
     where: {
@@ -17,12 +19,28 @@ export async function getFriendshipStatus(
         { fromUserId: profileUserId, toUserId: viewerId },
       ],
     },
+    // If both sides ever sent a request, the accepted row wins
+    orderBy: { status: "asc" },
   });
 
-  if (!row) return "none";
-  if (row.status === "ACCEPTED") return "friends";
-  if (row.fromUserId === viewerId) return "pending_out";
-  return "pending_in";
+  if (!row) return { status: "none", friendshipId: null };
+  const status: FriendStatus =
+    row.status === "ACCEPTED"
+      ? "friends"
+      : row.fromUserId === viewerId
+        ? "pending_out"
+        : "pending_in";
+  return { status, friendshipId: row.id };
+}
+
+export async function countPendingRequests(userId: string): Promise<number> {
+  try {
+    return await prisma.friendship.count({
+      where: { toUserId: userId, status: "PENDING" },
+    });
+  } catch {
+    return 0;
+  }
 }
 
 export async function listAcceptedFriends(userId: string) {
@@ -71,7 +89,11 @@ export async function listAcceptedFriends(userId: string) {
   );
 }
 
-export async function getReaderProfile(userId: string) {
+/** `canSee` decides whether to load shelves-derived sections at all. */
+export async function getReaderProfile(
+  userId: string,
+  { canSee }: { canSee: boolean }
+) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -80,6 +102,7 @@ export async function getReaderProfile(userId: string) {
       bio: true,
       image: true,
       createdAt: true,
+      favoriteGenre: true,
       favoriteBook: {
         select: {
           id: true,
@@ -97,6 +120,16 @@ export async function getReaderProfile(userId: string) {
   });
 
   if (!user) return null;
+  if (!canSee) {
+    return {
+      user,
+      reading: null,
+      recentComments: [],
+      cheerCount: 0,
+      likesToTalkAbout: [],
+      commentThemes: [],
+    };
+  }
 
   const [reading, recentComments, cheerCount, topCommentBooks] =
     await Promise.all([

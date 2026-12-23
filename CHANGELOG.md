@@ -7,6 +7,21 @@ To **backtrack** a change: find the commit under an entry, then
 
 ---
 
+## 2026-12-22
+
+### Shelfle: stricter autocorrect
+- One word is enough only for a 1–2 word title’s distinctive word; longer titles need at least 2 meaningful words covering half the title. Known short names (“mockingbird”) still pass
+- A clipped title shows “Say more of the title” and can be retried
+- A timed-out prompt is no longer looked up as a book titled “timed out”
+
+### Reading tracker, friends and reader profiles
+- Did-not-finish status, editable start/finish dates, page progress, custom shelves
+- Yearly goal and year-in-books page at `/readers/[id]/stats`
+- Profile setup, favorite genre, “Set as favorite” on book pages, taste match, public or friends-only shelves and stats
+- Remove friend, cancel/decline from more places, profile link, pending-request badge, friend activity feed
+- CSV imports no longer stamp today as the finish date; did-not-finish rows import as DNF
+- Database migration `20261222230000_reader_tracking` (additive; `start:render` applies it)
+
 ## 2026-12-19
 
 ### Shelfle midnight ET rollover

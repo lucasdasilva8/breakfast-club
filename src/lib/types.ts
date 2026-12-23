@@ -1,9 +1,10 @@
-export type BookLogStatus = "WANT_TO_READ" | "READING" | "FINISHED";
+export type BookLogStatus = "WANT_TO_READ" | "READING" | "FINISHED" | "DNF";
 
 export const BOOK_LOG_STATUSES: { value: BookLogStatus; label: string }[] = [
   { value: "WANT_TO_READ", label: "Want to read" },
   { value: "READING", label: "Currently reading" },
   { value: "FINISHED", label: "Finished" },
+  { value: "DNF", label: "Did not finish" },
 ];
 
 export type OpenLibraryDoc = {

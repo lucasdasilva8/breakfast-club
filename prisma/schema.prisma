@@ -17,6 +17,13 @@ model User {
   /// Short public caption on the reader profile
   bio           String         @default("")
   favoriteBookId String?
+  /// public | friends
+  profileVisibility String   @default("public")
+  /// One of CLUB_CATEGORIES, or "" to infer from reading
+  favoriteGenre  String      @default("")
+  shelves          Shelf[]
+  readingGoals     ReadingGoal[]
+  activities       Activity[]
   accounts      Account[]
   sessions      Session[]
   comments         Comment[]
@@ -114,6 +121,10 @@ model Book {
   publishedYear     Int?
   chapterCount      Int              @default(20)
   chaptersCustom    Boolean          @default(false)
+  /// Median page count from Open Library; 0 = looked up, unknown
+  pageCount         Int?
+  shelfItems        ShelfItem[]
+  activities        Activity[]
   chapters          Chapter[]
   bookLogs          BookLog[]
   ratings           BookRating[]
@@ -191,10 +202,12 @@ model BookLog {
   id               String        @id @default(cuid())
   userId           String
   bookId           String
-  status           String        @default("WANT_TO_READ") // WANT_TO_READ | READING | FINISHED
+  status           String        @default("WANT_TO_READ") // WANT_TO_READ | READING | FINISHED | DNF
   currentChapterId String?
   startedAt        DateTime?
   finishedAt       DateTime?
+  currentPage      Int?
+  totalPages       Int?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
   user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -203,6 +216,56 @@ model BookLog {
 
   @@unique([userId, bookId])
   @@index([userId, status])
+}
+
+/// Reader-made shelf; doubles as a tag (a book can sit on several)
+model Shelf {
+  id        String      @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ShelfItem[]
+
+  @@unique([userId, name])
+}
+
+model ShelfItem {
+  id        String   @id @default(cuid())
+  shelfId   String
+  bookId    String
+  createdAt DateTime @default(now())
+  shelf     Shelf    @relation(fields: [shelfId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([shelfId, bookId])
+  @@index([bookId])
+}
+
+model ReadingGoal {
+  id        String   @id @default(cuid())
+  userId    String
+  year      Int
+  target    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+}
+
+/// Friend-feed entry: started | finished | dnf | rated | shelved | goal
+model Activity {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  bookId    String?
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book      Book?    @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model BuddyInvite {

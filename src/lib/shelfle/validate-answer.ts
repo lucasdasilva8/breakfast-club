@@ -11,6 +11,7 @@ import {
   bibleMatchAllowed,
   isBareBibleAnswer,
 } from "@/lib/shelfle-bible";
+import { coversEntry, isShortOfTitle } from "@/lib/shelfle-coverage";
 import {
   resolveShelfleAnswer,
   type ResolvedAnswer,
@@ -132,6 +133,7 @@ export async function validateShelfleAnswer(
   if (typed.length < 2) return null;
   // Don’t let the LLM promote bare “bible” into an edition
   if (isBareBibleAnswer(typed)) return null;
+  if (isShortOfTitle(def, typed)) return null;
 
   const judged = await llmJudge(def, typed);
   if (
@@ -139,7 +141,8 @@ export async function validateShelfleAnswer(
     judged.title &&
     judged.tier &&
     TIERS.has(judged.tier) &&
-    bibleMatchAllowed(typed, judged.title)
+    bibleMatchAllowed(typed, judged.title) &&
+    coversEntry(typed, { title: judged.title })
   ) {
     return {
       title: judged.title.trim().slice(0, 160),

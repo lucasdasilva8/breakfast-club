@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
+import { CopyProfileLink } from "@/components/CopyProfileLink";
+import { GoalForm } from "@/components/GoalForm";
 import {
   markNotificationsRead,
   updateReaderProfile,
 } from "@/lib/actions";
 import { auth } from "@/lib/auth";
 import { listAcceptedFriends } from "@/lib/friends";
+import { CLUB_CATEGORIES } from "@/lib/genres";
 import { prisma } from "@/lib/prisma";
+import { currentReadingYear, readingYear } from "@/lib/reading-dates";
 import { BOOK_LOG_STATUSES } from "@/lib/types";
 
 export const metadata = { title: "Profile" };
@@ -36,7 +40,8 @@ export default async function MePage() {
 
   if (!user) redirect("/login");
 
-  const [notifications, friends, shelfLogs, reading] = await Promise.all([
+  const year = currentReadingYear();
+  const [notifications, friends, shelfLogs, reading, goals] = await Promise.all([
     prisma.notification.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -76,7 +81,20 @@ export default async function MePage() {
         currentChapter: { select: { title: true } },
       },
     }),
+    prisma.readingGoal.findMany({
+      where: { userId: user.id, year: { gte: year } },
+    }),
   ]);
+
+  const targets = Object.fromEntries(goals.map((g) => [g.year, g.target]));
+  const readThisYear = shelfLogs.filter(
+    (l) =>
+      l.status === "FINISHED" &&
+      l.finishedAt &&
+      readingYear(l.finishedAt) === year
+  ).length;
+  const isNewProfile =
+    !user.bio && !user.favoriteBook && !user.favoriteGenre;
 
   const counts = {
     WANT_TO_READ: shelfLogs.filter((l) => l.status === "WANT_TO_READ").length,
@@ -88,6 +106,7 @@ export default async function MePage() {
     ...shelfLogs.filter((l) => l.status === "FINISHED"),
     ...shelfLogs.filter((l) => l.status === "READING"),
     ...shelfLogs.filter((l) => l.status === "WANT_TO_READ"),
+    ...shelfLogs.filter((l) => l.status === "DNF"),
   ].filter(
     (log, i, arr) =>
       arr.findIndex(
@@ -96,6 +115,12 @@ export default async function MePage() {
   );
 
   const unread = notifications.filter((n) => !n.read).length;
+  const favoriteOffShelf =
+    user.favoriteBook &&
+    !shelfOptions.some(
+      (l) =>
+        l.book.openLibraryWorkId === user.favoriteBook!.openLibraryWorkId
+    );
 
   return (
     <div className="page-shell profile-page">
@@ -118,6 +143,10 @@ export default async function MePage() {
             <Link href="/library" className="btn-secondary">
               Library
             </Link>
+            <Link href={`/readers/${user.id}/stats`} className="btn-secondary">
+              Year in books
+            </Link>
+            <CopyProfileLink userId={user.id} />
           </div>
         </div>
 
@@ -151,10 +180,13 @@ export default async function MePage() {
 
       <div className="profile-layout">
         <section className="profile-edit-panel">
-          <h2>Caption & favorite</h2>
+          <h2>
+            {isNewProfile ? "Set up your reader profile" : "Edit profile"}
+          </h2>
           <p className="section-intro">
-            Shown on your public profile. Pick a favorite from any book on your
-            shelf.
+            {isNewProfile
+              ? "Add a caption, a favorite book and a favorite genre so other readers can see if your taste lines up with theirs."
+              : "Caption and favorites are always visible. You can set a favorite here or from any book page."}
           </p>
 
           {user.favoriteBook ? (
@@ -175,7 +207,16 @@ export default async function MePage() {
             </Link>
           ) : null}
 
-          <form action={updateReaderProfile} className="profile-edit-form">
+          {/* Keyed so selects and radios show the saved values after submit */}
+          <form
+            key={[
+              user.favoriteBook?.openLibraryWorkId,
+              user.favoriteGenre,
+              user.profileVisibility,
+            ].join("|")}
+            action={updateReaderProfile}
+            className="profile-edit-form"
+          >
             <label>
               Caption
               <textarea
@@ -194,6 +235,11 @@ export default async function MePage() {
                 defaultValue={user.favoriteBook?.openLibraryWorkId || ""}
               >
                 <option value="">Pick from your shelf…</option>
+                {favoriteOffShelf ? (
+                  <option value={user.favoriteBook!.openLibraryWorkId}>
+                    {user.favoriteBook!.title}
+                  </option>
+                ) : null}
                 {BOOK_LOG_STATUSES.map(({ value, label }) => {
                   const group = shelfOptions.filter((l) => l.status === value);
                   if (!group.length) return null;
@@ -214,8 +260,9 @@ export default async function MePage() {
             </label>
             {!shelfOptions.length ? (
               <p className="muted-note">
-                <Link href="/search">Add books to your library</Link> first,
-                then set a favorite here.
+                Nothing on your shelf yet.{" "}
+                <Link href="/search">Find a book</Link> and tap “Set as
+                favorite” on its page.
               </p>
             ) : null}
             {user.favoriteBook ? (
@@ -224,6 +271,38 @@ export default async function MePage() {
                 Clear favorite
               </label>
             ) : null}
+            <label>
+              Favorite genre
+              <select name="favoriteGenre" defaultValue={user.favoriteGenre}>
+                <option value="">Work it out from my reading</option>
+                {CLUB_CATEGORIES.map((genre) => (
+                  <option key={genre} value={genre}>
+                    {genre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <fieldset className="privacy-options">
+              <legend>Who can see your shelves, stats and notes?</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="profileVisibility"
+                  value="public"
+                  defaultChecked={user.profileVisibility !== "friends"}
+                />
+                Everyone
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="profileVisibility"
+                  value="friends"
+                  defaultChecked={user.profileVisibility === "friends"}
+                />
+                Friends only
+              </label>
+            </fieldset>
             <button type="submit" className="btn-primary">
               Save profile
             </button>
@@ -231,6 +310,28 @@ export default async function MePage() {
         </section>
 
         <aside className="profile-side">
+          <section className="reader-panel">
+            <h2>Reading goal</h2>
+            <p className="muted-note">
+              {targets[year]
+                ? `${readThisYear} of ${targets[year]} books finished in ${year}.`
+                : `How many books do you want to finish in a year?`}
+            </p>
+            {targets[year] ? (
+              <div className="progress-row">
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{
+                      width: `${Math.min(100, (readThisYear / targets[year]) * 100)}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
+            <GoalForm years={[year, year + 1]} targets={targets} />
+          </section>
+
           {reading ? (
             <section className="reader-panel">
               <h2>Currently reading</h2>

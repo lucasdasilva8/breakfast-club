@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
+import { CopyProfileLink } from "@/components/CopyProfileLink";
+import { FriendFeed } from "@/components/FriendFeed";
+import { RemoveFriend } from "@/components/RemoveFriend";
 import {
   cancelFriendRequest,
   respondFriendRequest,
   sendFriendRequest,
 } from "@/lib/actions";
+import { listFriendActivity } from "@/lib/activity";
 import { auth } from "@/lib/auth";
 import { listAcceptedFriends, searchReaders } from "@/lib/friends";
 import { prisma } from "@/lib/prisma";
@@ -64,6 +68,8 @@ export default async function FriendsPage({ searchParams }: Props) {
       })
     : [];
 
+  const feed = await listFriendActivity(friends.map((f) => f.id));
+
   const readingMap = new Map<string, (typeof readingByUser)[number]>();
   for (const log of readingByUser) {
     if (!readingMap.has(log.userId)) readingMap.set(log.userId, log);
@@ -80,9 +86,12 @@ export default async function FriendsPage({ searchParams }: Props) {
             of.
           </p>
         </div>
-        <Link href={`/readers/${userId}`} className="btn-secondary">
-          My public profile →
-        </Link>
+        <div className="cta-row">
+          <CopyProfileLink userId={userId} />
+          <Link href={`/readers/${userId}`} className="btn-secondary">
+            My public profile →
+          </Link>
+        </div>
       </header>
 
       <section className="friends-search game-panel">
@@ -144,6 +153,14 @@ export default async function FriendsPage({ searchParams }: Props) {
                         className="btn-primary btn-compact"
                       >
                         Accept
+                      </button>
+                      <button
+                        type="submit"
+                        name="decision"
+                        value="decline"
+                        className="btn-secondary btn-compact"
+                      >
+                        Decline
                       </button>
                     </form>
                   ) : (
@@ -272,17 +289,27 @@ export default async function FriendsPage({ searchParams }: Props) {
                       <p className="muted-note">No current pick listed.</p>
                     )}
                   </Link>
+                  <RemoveFriend
+                    friendId={friend.id}
+                    name={friend.name || "this reader"}
+                  />
                 </li>
               );
             })}
           </ul>
         ) : (
           <p className="empty-state">
-            Search above, or share your profile link from{" "}
-            <Link href={`/readers/${userId}`}>here</Link>.
+            Search above, or copy your profile link and send it to someone.
           </p>
         )}
       </section>
+
+      {friends.length ? (
+        <section className="section">
+          <h2>What friends are reading</h2>
+          <FriendFeed entries={feed} />
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -155,6 +155,25 @@ export async function fetchWork(workId: string) {
   };
 }
 
+/** Median page count for a work; null when Open Library can’t be reached. */
+export async function fetchPageCount(workId: string): Promise<number | null> {
+  const url = new URL(`${OL}/search.json`);
+  url.searchParams.set("q", `key:/works/${workId}`);
+  url.searchParams.set("fields", "number_of_pages_median");
+  url.searchParams.set("limit", "1");
+  try {
+    const res = await fetch(url.toString(), {
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { docs?: OpenLibraryDoc[] };
+    return data.docs?.[0]?.number_of_pages_median || 0;
+  } catch {
+    return null;
+  }
+}
+
 export function estimateChapterCount(pages?: number) {
   if (!pages || pages < 1) return 20;
   const estimate = Math.round(pages / 12);

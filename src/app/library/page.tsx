@@ -6,20 +6,24 @@ import { Reveal } from "@/components/Reveal";
 import { auth } from "@/lib/auth";
 import { compileLibraryTaste } from "@/lib/library-taste";
 import { prisma } from "@/lib/prisma";
+import { deleteShelf } from "@/lib/tracking-actions";
 import { BOOK_LOG_STATUSES } from "@/lib/types";
 
 export const metadata = { title: "My Library" };
 export const dynamic = "force-dynamic";
 
-export default async function LibraryPage() {
+type Props = { searchParams: Promise<{ shelf?: string }> };
+
+export default async function LibraryPage({ searchParams }: Props) {
   const session = await auth();
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/library");
   }
 
   const userId = session.user.id;
+  const { shelf: shelfParam } = await searchParams;
 
-  const [logs, ratings] = await Promise.all([
+  const [logs, ratings, shelves] = await Promise.all([
     prisma.bookLog.findMany({
       where: { userId },
       include: {
@@ -32,8 +36,16 @@ export default async function LibraryPage() {
       where: { userId },
       select: { bookId: true, stars: true },
     }),
+    prisma.shelf.findMany({
+      where: { userId },
+      orderBy: { name: "asc" },
+      include: {
+        items: { include: { book: true }, orderBy: { createdAt: "desc" } },
+      },
+    }),
   ]);
 
+  const activeShelf = shelves.find((s) => s.id === shelfParam) || null;
   const starsByBook = new Map(ratings.map((r) => [r.bookId, r.stars]));
   const counts = Object.fromEntries(
     BOOK_LOG_STATUSES.map(({ value }) => [
@@ -99,7 +111,65 @@ export default async function LibraryPage() {
 
       <div className="library-layout">
         <div className="library-main" id="library-shelves">
-          {!logs.length ? (
+          {shelves.length ? (
+            <nav className="shelf-chips shelf-filter" aria-label="Your shelves">
+              <Link
+                href="/library"
+                className={`shelf-chip${activeShelf ? "" : " on"}`}
+              >
+                All books
+              </Link>
+              {shelves.map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/library?shelf=${s.id}`}
+                  className={`shelf-chip${activeShelf?.id === s.id ? " on" : ""}`}
+                >
+                  {s.name} · {s.items.length}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+          {activeShelf ? (
+            <section className="shelf-block library-shelf">
+              <div className="section-head">
+                <div>
+                  <h2>{activeShelf.name}</h2>
+                  <p className="section-intro">
+                    {activeShelf.items.length} title
+                    {activeShelf.items.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <details className="confirm-action">
+                  <summary>Delete shelf</summary>
+                  <form action={deleteShelf}>
+                    <input type="hidden" name="shelfId" value={activeShelf.id} />
+                    <button type="submit" className="btn-secondary btn-compact">
+                      Yes, delete (books stay in your library)
+                    </button>
+                  </form>
+                </details>
+              </div>
+              {activeShelf.items.length ? (
+                <div className="book-grid">
+                  {activeShelf.items.map(({ id, book }) => (
+                    <BookRow
+                      key={id}
+                      workId={book.openLibraryWorkId}
+                      title={book.title}
+                      authors={book.authors}
+                      coverUrl={book.coverUrl}
+                      subjects={book.subjects}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="empty-state">
+                  Nothing here yet. Open a book and add it to this shelf.
+                </p>
+              )}
+            </section>
+          ) : !logs.length ? (
             <Reveal>
               <section className="library-empty game-panel">
                 <h2>Your shelves are waiting</h2>
@@ -128,7 +198,9 @@ export default async function LibraryPage() {
                             ? " in progress"
                             : value === "FINISHED"
                               ? " behind you"
-                              : " queued up"}
+                              : value === "DNF"
+                                ? " set aside"
+                                : " queued up"}
                         </p>
                       </div>
                       <Link href="/search" className="btn-secondary btn-compact">
@@ -138,9 +210,14 @@ export default async function LibraryPage() {
                     <div className="book-grid">
                       {shelf.map((log) => {
                         const stars = starsByBook.get(log.bookId);
-                        const chapterMeta = log.currentChapter
-                          ? `On ${log.currentChapter.title}`
-                          : undefined;
+                        const chapterMeta =
+                          log.status === "READING" &&
+                          log.currentPage != null &&
+                          log.totalPages
+                            ? `Page ${log.currentPage} of ${log.totalPages}`
+                            : log.currentChapter
+                              ? `On ${log.currentChapter.title}`
+                              : undefined;
                         const ratingMeta =
                           stars && stars > 0
                             ? `${"★".repeat(stars)}${"☆".repeat(5 - stars)}`
@@ -208,7 +285,7 @@ export default async function LibraryPage() {
 
               {taste.ratedCount > 0 ? (
                 <p className="muted-note taste-foot">
-                  Built from {taste.loggedCount} shelf
+                  Built from {taste.loggedCount} logged book
                   {taste.loggedCount === 1 ? "" : "s"} and {taste.ratedCount}{" "}
                   rating{taste.ratedCount === 1 ? "" : "s"}.
                 </p>

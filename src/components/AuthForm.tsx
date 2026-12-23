@@ -62,7 +62,10 @@ export function AuthForm() {
       return;
     }
 
-    router.push(callbackUrl);
+    // New accounts land on profile setup unless they were headed somewhere
+    router.push(
+      mode === "register" && callbackUrl === "/" ? "/me" : callbackUrl
+    );
     router.refresh();
   }
 

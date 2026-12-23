@@ -5,6 +5,7 @@ const STATUS_WEIGHT: Record<BookLogStatus, number> = {
   FINISHED: 3,
   READING: 2.2,
   WANT_TO_READ: 1,
+  DNF: 0.35,
 };
 
 export type TasteTheme = {

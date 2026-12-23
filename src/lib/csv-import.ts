@@ -1,6 +1,6 @@
 /** Parse Goodreads / StoryGraph style CSV shelf exports. */
 
-export type ImportedShelf = "WANT_TO_READ" | "READING" | "FINISHED";
+export type ImportedShelf = "WANT_TO_READ" | "READING" | "FINISHED" | "DNF";
 
 export type ImportedRow = {
   title: string;
@@ -59,13 +59,11 @@ function mapShelf(raw: string): ImportedShelf | null {
   ) {
     return "READING";
   }
-  if (
-    v === "read" ||
-    v === "finished" ||
-    v === "did not finish" ||
-    v === "dnf" ||
-    v.includes("finish")
-  ) {
+  // Before "finish" so StoryGraph's "did-not-finish" isn't counted as read
+  if (v === "dnf" || /did[\s-]not[\s-]finish/.test(v)) {
+    return "DNF";
+  }
+  if (v === "read" || v === "finished" || v.includes("finish")) {
     return "FINISHED";
   }
   return null;

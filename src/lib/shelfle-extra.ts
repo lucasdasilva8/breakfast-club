@@ -62,7 +62,7 @@ export const EXTRA_ANSWERS: Record<string, BankAnswer[]> = {
   ],
   "child-narrator": [
     { title: "Huckleberry Finn", aliases: ["adventures of huckleberry finn", "huck finn"], tier: "common" },
-    { title: "Extremely Loud and Incredibly Close", aliases: ["extremely loud and incredibly close"], tier: "uncommon" },
+    { title: "Extremely Loud and Incredibly Close", aliases: ["extremely loud and incredibly close", "extremely loud"], tier: "uncommon" },
     { title: "The Boy in the Striped Pyjamas", aliases: ["boy in the striped pajamas", "boy in the striped pyjamas"], tier: "uncommon" },
     { title: "Life of Pi", aliases: ["life of pi"], tier: "rare" },
     { title: "Never Let Me Go", aliases: ["never let me go"], tier: "rare" },
@@ -130,7 +130,7 @@ export const EXTRA_ANSWERS: Record<string, BankAnswer[]> = {
   ],
   epistolary: [
     { title: "Carrie", aliases: ["carrie king"], tier: "common" },
-    { title: "The Guernsey Literary and Potato Peel Pie Society", aliases: ["guernsey literary"], tier: "uncommon" },
+    { title: "The Guernsey Literary and Potato Peel Pie Society", aliases: ["guernsey literary", "potato peel pie", "potato peel pie society"], tier: "uncommon" },
     { title: "Possession", aliases: ["possession byatt"], tier: "rare" },
     { title: "The Documents in the Case", aliases: ["documents in the case"], tier: "epic" },
     { title: "Clarissa", aliases: ["clarissa richardson"], tier: "legendary" },
@@ -248,8 +248,8 @@ function enrichAnswer(entry: BankAnswer): BankAnswer {
   if (stripped && stripped !== n) aliases.add(stripped);
   if (key && key.length >= 3) aliases.add(key);
 
-  // First content chunk before colon / dash subtitle
-  const primary = title.split(/[:–—-]/)[0]?.trim();
+  // First content chunk before colon / spaced-dash subtitle (not “Go-Between”)
+  const primary = title.split(/:\s|\s[–—-]\s/)[0]?.trim();
   if (primary && primary.length >= 3 && primary !== title) {
     aliases.add(primary);
     aliases.add(stripArticle(normalizeAnswer(primary)));
